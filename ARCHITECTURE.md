@@ -19,12 +19,13 @@ Itens marcados com **(planejado)** ainda não existem no código.
 
 ## Pacotes
 
-| Pacote               | Responsabilidade                                                 |
-| -------------------- | ---------------------------------------------------------------- |
-| `apps/desktop`       | Aplicativo Electron                                              |
-| `apps/server`        | API REST e, depois, tempo real, autenticação e tokens do LiveKit |
-| `packages/contracts` | Schemas Zod e tipos compartilhados                               |
-| `packages/config`    | Configuração base do TypeScript                                  |
+| Pacote               | Responsabilidade                                                    |
+| -------------------- | ------------------------------------------------------------------- |
+| `apps/desktop`       | Aplicativo Electron                                                 |
+| `apps/capture-lab`   | Teste de captura da Fase 1.5. Independente do produto e descartável |
+| `apps/server`        | API REST e, depois, tempo real, autenticação e tokens do LiveKit    |
+| `packages/contracts` | Schemas Zod e tipos compartilhados                                  |
+| `packages/config`    | Configuração base do TypeScript                                     |
 
 ## Desktop
 

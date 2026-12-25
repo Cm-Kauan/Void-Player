@@ -9,6 +9,8 @@ export function lockDown(): void {
     callback(false),
   );
   session.defaultSession.setPermissionCheckHandler(() => false);
+  // Sem idiomas, o Chromium não baixa dicionários de um servidor do Google. Reavaliar com o chat.
+  session.defaultSession.setSpellCheckerLanguages([]);
 
   app.on('web-contents-created', (_event, contents) => {
     contents.setWindowOpenHandler(() => ({ action: 'deny' }));

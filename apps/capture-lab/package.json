@@ -1,0 +1,27 @@
+{
+  "name": "@vortex/capture-lab",
+  "productName": "Vortex Teste de Captura",
+  "description": "Mede captura, eco e codificação em um PC real. Ferramenta da Fase 1.5.",
+  "author": "Vortex",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "package": "electron-builder --win --publish never",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@vortex/config": "workspace:*",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "vite": "8.4.6"
+  }
+}

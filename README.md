@@ -35,6 +35,7 @@ pnpm dev:desktop
 ## Documentação
 
 - [Execução local](docs/local-development.md)
+- [Teste de captura no Windows](docs/capture-lab.md)
 - [Instalação](docs/installation.md)
 - [Variáveis de ambiente](docs/environment.md)
 - [Arquitetura](ARCHITECTURE.md)

@@ -8,6 +8,7 @@ App desktop de transmissão de jogos (Electron + Fastify + LiveKit). Leia `ROADM
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`: verificações. Os testes do servidor exigem `pnpm infra:up` e `pnpm db:migrate`.
 - `pnpm test:e2e`: abre o Electron real. Exige a porta 3333 livre.
 - `pnpm --filter @vortex/desktop test:integration`: app e API reais juntos. Exige `pnpm build`, banco migrado e a porta 3333 livre.
+- `pnpm --filter @vortex/capture-lab test:e2e`: mede vídeo e áudio de verdade (cerca de 1 min). Exige `build` antes.
 - No Linux sem tela, prefixe os testes do Electron com `xvfb-run -a`.
 
 ## Regras

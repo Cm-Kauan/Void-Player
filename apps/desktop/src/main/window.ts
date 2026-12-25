@@ -21,7 +21,6 @@ export function createMainWindow(url: string): BrowserWindow {
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
-      // O corretor do Chromium baixa dicionários de um servidor do Google. Reavaliar com o chat.
       spellcheck: false,
     },
   });

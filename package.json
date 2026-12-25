@@ -14,7 +14,7 @@
     "db:migrate": "pnpm --filter @vortex/server db:migrate",
     "dev:server": "pnpm prepare:code && pnpm --filter @vortex/server dev",
     "dev:desktop": "pnpm prepare:code && pnpm --filter @vortex/desktop dev",
-    "build": "pnpm prepare:code && pnpm --filter @vortex/server --filter @vortex/desktop build",
+    "build": "pnpm prepare:code && pnpm --filter @vortex/server --filter @vortex/desktop --filter @vortex/capture-lab build",
     "typecheck": "pnpm prepare:code && pnpm -r typecheck",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",

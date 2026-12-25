@@ -15,6 +15,8 @@ Um item só é marcado quando o comportamento real foi verificado.
 
 ## Fase 1.5: Teste de captura no Windows
 
+- [x] App de teste, com executável portátil gerado pela CI
+- [ ] Relatório de pelo menos um PC com Windows
 - [ ] Captura de monitor, janela e jogo
 - [ ] Áudio do sistema sem eco (Windows 10 e 11)
 - [ ] Uso real do codificador da GPU em 1080p60

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob: mediastream:; connect-src 'self' ws://localhost:5174"
+    />
+    <title>Vortex: teste de captura</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <p id="live" class="live" role="status" hidden></p>
+    <main>
+      <header>
+        <h1>Teste de captura</h1>
+        <p>
+          Este app mede como o seu PC captura jogos e som. Nada é gravado nem enviado: as medições
+          ficam só aqui até você copiar o relatório.
+        </p>
+      </header>
+
+      <section aria-labelledby="source-title">
+        <div class="heading">
+          <h2 id="source-title">1. Escolha o que capturar</h2>
+          <button id="refresh" type="button">Atualizar lista</button>
+        </div>
+        <p>Abra um jogo antes, de preferência em "janela sem bordas", e escolha-o aqui.</p>
+        <div id="sources" class="sources" role="radiogroup" aria-labelledby="source-title"></div>
+      </section>
+
+      <section aria-labelledby="video-title">
+        <h2 id="video-title">2. Teste o vídeo</h2>
+        <p>
+          Dura cerca de um minuto. Você terá 8 segundos para voltar ao jogo. Fique em movimento até
+          acabar, porque uma tela parada gera poucos quadros.
+        </p>
+        <button id="run-video" type="button" class="primary" disabled>Testar vídeo</button>
+        <div id="video-result" class="results" aria-live="polite"></div>
+      </section>
+
+      <section aria-labelledby="audio-title">
+        <h2 id="audio-title">3. Teste o áudio</h2>
+        <p>
+          Deixe uma música tocando em outro programa. O app vai emitir bipes por 9 segundos e
+          verificar se eles voltam na captura.
+        </p>
+        <button id="run-audio" type="button" class="primary" disabled>Testar áudio</button>
+        <div id="audio-result" class="results" aria-live="polite"></div>
+      </section>
+
+      <section aria-labelledby="report-title">
+        <h2 id="report-title">4. Envie o relatório</h2>
+        <p>
+          Contém dados técnicos do PC (Windows, processador, placa de vídeo e monitores) e as
+          medições. Não inclui nomes de janelas, do usuário ou do computador.
+        </p>
+        <div class="actions">
+          <button id="copy" type="button" disabled>Copiar relatório</button>
+          <button id="save" type="button" disabled>Salvar em arquivo</button>
+          <span id="report-status" role="status"></span>
+        </div>
+        <pre id="report" tabindex="0" aria-label="Relatório" hidden></pre>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -50,3 +50,31 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @vortex/desktop test
       - run: pnpm --filter @vortex/desktop test:e2e
+
+  # Gera o .exe da Fase 1.5 e roda o teste nele. A máquina não tem GPU nem som de verdade.
+  capture-lab:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @vortex/capture-lab build
+      - run: pnpm --filter @vortex/capture-lab package
+      - run: pnpm --filter @vortex/capture-lab test:e2e
+        env:
+          LAB_EXECUTABLE: ${{ github.workspace }}\apps\capture-lab\release\win-unpacked\Vortex Teste de Captura.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vortex-teste-de-captura
+          path: apps/capture-lab/release/Vortex-Teste-de-Captura.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultado-na-ci
+          path: |
+            apps/capture-lab/test-results/lab.png
+            apps/capture-lab/test-results/report.json

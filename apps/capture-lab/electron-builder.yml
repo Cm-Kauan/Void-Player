@@ -1,0 +1,11 @@
+appId: app.vortex.capturelab
+productName: Vortex Teste de Captura
+directories:
+  output: release
+files:
+  - out/**
+  - package.json
+win:
+  target: portable
+portable:
+  artifactName: Vortex-Teste-de-Captura.exe
