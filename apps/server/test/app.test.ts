@@ -6,13 +6,18 @@ import type { Database } from '../src/db/database.js';
 
 /** Estas rotas não usam o cliente do banco. */
 const client = {} as Database['client'];
+const LIVEKIT = {
+  LIVEKIT_URL: 'ws://localhost:7880',
+  LIVEKIT_API_KEY: 'teste',
+  LIVEKIT_API_SECRET: 'segredo-de-teste-com-mais-de-32-caracteres',
+};
 const JWT_SECRET = 'segredo-de-teste-com-mais-de-32-caracteres';
 
 let app: FastifyInstance | undefined;
 
 async function start(overrides: Partial<AppOptions> = {}): Promise<FastifyInstance> {
   app = await buildApp({
-    env: { LOG_LEVEL: 'silent', CORS_ORIGINS: ['app://vortex'], JWT_SECRET },
+    env: { LOG_LEVEL: 'silent', CORS_ORIGINS: ['app://vortex'], JWT_SECRET, ...LIVEKIT },
     database: { client, ping: () => Promise.resolve() },
     version: '1.2.3',
     ...overrides,

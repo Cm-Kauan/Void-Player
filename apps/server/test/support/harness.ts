@@ -15,6 +15,17 @@ import { testDatabaseUrl } from './test-database.js';
 export const PASSWORD = 'uma-senha-bem-longa';
 export const JWT_SECRET = 'segredo-de-teste-com-mais-de-32-caracteres';
 export const ORIGIN = 'app://vortex';
+export const LIVEKIT = {
+  LIVEKIT_URL: 'ws://localhost:7880',
+  LIVEKIT_API_KEY: 'vortex_dev',
+  LIVEKIT_API_SECRET: 'segredo-do-livekit-so-para-desenvolvimento',
+};
+const env: AppOptions['env'] = {
+  LOG_LEVEL: 'silent',
+  CORS_ORIGINS: [ORIGIN],
+  JWT_SECRET,
+  ...LIVEKIT,
+};
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 type AppSocket = Socket<ServerEvents, ClientEvents>;
@@ -25,11 +36,11 @@ export interface Reply<T> {
   code: string | undefined;
 }
 
-/** Servidor real, em porta livre, com PostgreSQL e WebSocket reais. */
+/** Servidor real, em porta livre, com PostgreSQL, LiveKit e WebSocket reais. */
 export async function startServer(overrides: Partial<AppOptions> = {}) {
   const database = createDatabase(testDatabaseUrl);
   const app = await buildApp({
-    env: { LOG_LEVEL: 'silent', CORS_ORIGINS: [ORIGIN], JWT_SECRET },
+    env,
     database,
     version: 'teste',
     rateLimitPerMinute: 100_000,
@@ -106,6 +117,7 @@ export async function startServer(overrides: Partial<AppOptions> = {}) {
 
   return {
     app,
+    env,
     url,
     database,
     call,

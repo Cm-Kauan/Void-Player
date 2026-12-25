@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { Avatar } from './Avatar';
 
@@ -6,13 +7,23 @@ interface PersonRowProps {
   online?: boolean;
   detail?: string;
   badge?: ReactNode;
+  speaking?: boolean;
   children?: ReactNode;
 }
 
-export function PersonRow({ user, online, detail, badge, children }: PersonRowProps) {
+export function PersonRow({
+  user,
+  online,
+  detail,
+  badge,
+  speaking = false,
+  children,
+}: PersonRowProps) {
   return (
     <li className="flex items-center gap-3 py-2">
-      <Avatar user={user} {...(online !== undefined && { online })} />
+      <span className={clsx('rounded-full', speaking && 'ring-2 ring-ok')}>
+        <Avatar user={user} {...(online !== undefined && { online })} />
+      </span>
       <div className="min-w-0 flex-1 leading-tight">
         <p className="flex items-center gap-1.5 font-medium">
           <span className="truncate">{user.displayName}</span>

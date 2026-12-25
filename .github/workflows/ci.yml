@@ -11,17 +11,6 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: vortex
-          POSTGRES_PASSWORD: vortex_dev
-          POSTGRES_DB: vortex
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U vortex -d vortex"
-          --health-interval 3s --health-timeout 3s --health-retries 20
     env:
       DATABASE_URL: postgresql://vortex:vortex_dev@localhost:5432/vortex
     steps:
@@ -33,9 +22,19 @@ jobs:
       - run: pnpm build
       - run: pnpm lint
       - run: pnpm -r typecheck
+      - run: pnpm infra:up
       - run: pnpm db:migrate
       - run: pnpm -r test
-      - run: xvfb-run -a pnpm --filter @vortex/desktop test:integration
+      # Gerenciador de janelas e saída de som virtuais, para capturar janelas e som de verdade.
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q openbox pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=teste
+          pactl set-default-sink teste
+      - run: >-
+          xvfb-run -a -s "-screen 0 1920x1080x24"
+          sh -c "openbox & pnpm --filter @vortex/desktop test:integration"
 
   # O produto é para Windows: o app precisa abrir lá, com o sandbox ativo.
   windows:
@@ -50,6 +49,19 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @vortex/desktop test
       - run: pnpm --filter @vortex/desktop test:e2e
+      # Salas, voz e transmissão entre dois apps no Windows. Sem GPU e sem saída de som.
+      - name: Integração no Windows
+        shell: bash
+        env:
+          DATABASE_URL: postgresql://postgres:root@localhost:5432/postgres
+        run: |
+          powershell -Command "Get-Service postgresql* | Set-Service -StartupType Manual -PassThru | Start-Service"
+          curl -fsSL -o livekit.zip https://github.com/livekit/livekit/releases/download/v1.14.1/livekit_1.14.1_windows_amd64.zip
+          unzip -q livekit.zip -d livekit
+          sed 's/host.docker.internal/localhost/' infra/livekit.dev.yaml > livekit/config.yaml
+          ./livekit/livekit-server.exe --config livekit/config.yaml --node-ip 127.0.0.1 > livekit/log.txt 2>&1 &
+          pnpm db:migrate
+          pnpm --filter @vortex/desktop test:integration || { tail -40 livekit/log.txt; exit 1; }
 
   # Gera o .exe da Fase 1.5 e roda o teste nele. A máquina não tem GPU nem som de verdade.
   capture-lab:

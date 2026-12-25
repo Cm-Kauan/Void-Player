@@ -12,5 +12,7 @@ export default defineConfig({
     { name: 'shell', testMatch: 'shell.spec.ts' },
     // Exige PostgreSQL. Sobe a API compilada por conta própria.
     { name: 'integration', testMatch: 'integration.spec.ts' },
+    // Exige PostgreSQL e LiveKit. Transmite a tela de um app real para outro.
+    { name: 'media', testMatch: 'media.spec.ts' },
   ],
 });

@@ -15,10 +15,13 @@
 - Salas privadas para até 10 pessoas, com código, convite a amigos, administrador e encerramento.
 - Chat em tempo real com histórico enquanto a sala está aberta.
 - Salas recentes na tela inicial.
+- Voz na sala, com microfone desligado ao entrar e volume por pessoa.
+- Transmissão de monitor ou janela, com qualidade, limite de envio, som do PC opcional e tela cheia.
+- Aviso fixo de transmissão no app, no título da janela e no ícone da barra de tarefas.
 
 ### Mudou
 
-- O servidor exige a variável `JWT_SECRET`. Copie-a do `.env.example` para o seu `.env`.
+- O servidor exige as variáveis `JWT_SECRET`, `LIVEKIT_URL`, `LIVEKIT_API_KEY` e `LIVEKIT_API_SECRET`. Copie-as do `.env.example` para o seu `.env`.
 
 ### Corrigido
 

@@ -1,0 +1,13 @@
+# Somente desenvolvimento: a chave é pública. Em produção, gere outra.
+port: 7880
+log_level: info
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+keys:
+  vortex_dev: segredo-do-livekit-so-para-desenvolvimento
+webhook:
+  api_key: vortex_dev
+  urls:
+    - http://host.docker.internal:3333/livekit/webhook

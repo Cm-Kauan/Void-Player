@@ -10,8 +10,8 @@ export function declareAppScheme(): void {
   ]);
 }
 
-export function serveApp(root: string, apiOrigin: string): void {
-  const policy = buildContentPolicy(apiOrigin);
+export function serveApp(root: string, apiOrigin: string, livekitUrl: string): void {
+  const policy = buildContentPolicy(apiOrigin, livekitUrl);
   protocol.handle(APP_SCHEME, async (request) => {
     const file = resolveAppFile(root, request.url);
     if (!file) return new Response(null, { status: 404 });

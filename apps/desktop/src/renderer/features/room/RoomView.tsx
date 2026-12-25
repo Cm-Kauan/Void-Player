@@ -1,26 +1,37 @@
 import type { Room } from '@vortex/contracts';
-import { Crown, UserPlus } from 'lucide-react';
+import clsx from 'clsx';
+import { MonitorPlay, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { useNotify } from '../../components/Notices';
-import { PersonRow } from '../../components/PersonRow';
 import { messageOf } from '../../services/api/http';
+import type { ActiveMedia } from '../../services/media/useRoomMedia';
+import { Stage } from '../media/Stage';
 import { ChatPanel } from './ChatPanel';
 import { CopyCodeButton } from './CopyCodeButton';
 import { InviteDialog } from './InviteDialog';
+import { ParticipantRow } from './ParticipantRow';
 import { useExitRoom } from './useRoom';
 
 interface RoomViewProps {
   room: Room;
   myId: string;
   connected: boolean;
+  activeMedia: ActiveMedia | null;
 }
 
-export function RoomView({ room, myId, connected }: RoomViewProps) {
+export function RoomView({ room, myId, connected, activeMedia }: RoomViewProps) {
   const [dialog, setDialog] = useState<'invite' | 'close' | null>(null);
   const notify = useNotify();
   const exit = useExitRoom(room);
+  /** Nulo assiste à primeira transmissão disponível. */
+  const [chosen, setChosen] = useState<string | null>(null);
+  const others = activeMedia?.state.streams ?? [];
+  const watched =
+    others.find(({ userId }) => userId === chosen) ?? (chosen === 'none' ? undefined : others[0]);
+  const nameOf = (userId: string) =>
+    room.participants.find(({ id }) => id === userId)?.displayName ?? 'alguém';
   const isOwner = room.ownerId === myId;
   const leaveWith = (action: 'leave' | 'close') =>
     exit.mutate(action, { onError: (error) => notify(messageOf(error)) });
@@ -50,39 +61,72 @@ export function RoomView({ room, myId, connected }: RoomViewProps) {
           Conexão perdida. Tentando voltar para a sala.
         </p>
       )}
-      <div className="flex min-h-0 flex-1">
-        <ChatPanel key={room.id} roomId={room.id} />
+      {others.length > 0 && (
+        <ul
+          aria-label="Transmissões"
+          className="flex flex-wrap gap-2 border-b border-line px-6 py-2"
+        >
+          {others.map(({ userId }) => (
+            <li key={userId}>
+              <Button
+                small
+                aria-pressed={watched?.userId === userId}
+                onClick={() => setChosen(watched?.userId === userId ? 'none' : userId)}
+              >
+                <MonitorPlay
+                  aria-hidden
+                  size={16}
+                  className={watched?.userId === userId ? 'text-azure' : 'text-muted'}
+                />
+                Tela de {nameOf(userId)}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {/* O chat fica sempre no mesmo lugar da árvore, para não perder o que está sendo digitado. */}
+      <div
+        className={clsx(
+          'grid min-h-0 flex-1',
+          watched
+            ? 'grid-cols-[minmax(0,1fr)_18rem] grid-rows-[auto_minmax(0,1fr)]'
+            : 'grid-cols-[minmax(0,1fr)_15rem] grid-rows-[minmax(0,1fr)]',
+        )}
+      >
+        {watched && activeMedia && (
+          <div className="row-span-2 min-h-0 border-r border-line">
+            <Stage
+              key={watched.userId}
+              media={activeMedia.media}
+              stream={watched}
+              name={nameOf(watched.userId)}
+              onClose={() => setChosen('none')}
+            />
+          </div>
+        )}
         <aside
           aria-label="Participantes"
-          className="flex w-60 shrink-0 flex-col justify-between overflow-y-auto border-l border-line p-4"
+          className={clsx(
+            'overflow-y-auto p-4',
+            watched ? 'max-h-48 border-b border-line' : 'col-start-2 border-l border-line',
+          )}
         >
-          <div>
-            <h2 className="mb-2 font-semibold">Na sala ({room.participants.length})</h2>
-            <ul>
-              {room.participants.map((person) => (
-                <PersonRow
-                  key={person.id}
-                  user={person}
-                  online={person.connected}
-                  {...(!person.connected && { detail: 'Reconectando' })}
-                  badge={
-                    person.id === room.ownerId && (
-                      <Crown
-                        role="img"
-                        aria-label="Administrador"
-                        size={14}
-                        className="text-warn"
-                      />
-                    )
-                  }
-                />
-              ))}
-            </ul>
-          </div>
-          <p className="mt-6 text-xs leading-relaxed text-muted">
-            Transmissão de tela e voz ainda não estão disponíveis nesta versão.
-          </p>
+          <h2 className="mb-2 font-semibold">Na sala ({room.participants.length})</h2>
+          <ul>
+            {room.participants.map((person) => (
+              <ParticipantRow
+                key={person.id}
+                person={person}
+                isOwner={person.id === room.ownerId}
+                isMe={person.id === myId}
+                activeMedia={activeMedia}
+              />
+            ))}
+          </ul>
         </aside>
+        <div className={clsx('flex min-h-0', !watched && 'col-start-1 row-start-1')}>
+          <ChatPanel key={room.id} roomId={room.id} />
+        </div>
       </div>
 
       {dialog === 'invite' && <InviteDialog room={room} onClose={() => setDialog(null)} />}

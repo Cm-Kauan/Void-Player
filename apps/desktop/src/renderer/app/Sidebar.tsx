@@ -4,6 +4,8 @@ import { House, MessagesSquare, Settings, Users, type LucideIcon } from 'lucide-
 import { Avatar } from '../components/Avatar';
 import { ConnectionStatus } from '../features/connection/ConnectionStatus';
 import type { Connection } from '../features/connection/useConnection';
+import { MediaControls } from '../features/media/MediaControls';
+import type { ActiveMedia } from '../services/media/useRoomMedia';
 
 export type View = 'home' | 'friends' | 'room' | 'settings';
 
@@ -14,6 +16,8 @@ interface SidebarProps {
   user: Me;
   room: Room | null;
   friendRequests: number;
+  activeMedia: ActiveMedia | null;
+  onShare: () => void;
 }
 
 interface NavItem {
@@ -62,6 +66,7 @@ export function Sidebar(props: SidebarProps) {
         ))}
       </nav>
       <div className="flex flex-col gap-3">
+        {props.activeMedia && <MediaControls active={props.activeMedia} onShare={props.onShare} />}
         <div className="flex items-center gap-3 px-2">
           <Avatar user={user} />
           <div className="min-w-0 leading-tight">

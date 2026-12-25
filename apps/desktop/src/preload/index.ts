@@ -8,6 +8,9 @@ const bridge: VortexBridge = {
   loadSession: () => ipcRenderer.invoke(ipcChannels.loadSession),
   saveSession: (refreshToken) => ipcRenderer.invoke(ipcChannels.saveSession, refreshToken),
   clearSession: () => ipcRenderer.invoke(ipcChannels.clearSession),
+  listCaptureSources: () => ipcRenderer.invoke(ipcChannels.listCaptureSources),
+  chooseCaptureSource: (choice) => ipcRenderer.invoke(ipcChannels.chooseCaptureSource, choice),
+  captureEnded: () => ipcRenderer.invoke(ipcChannels.captureEnded),
 };
 
 contextBridge.exposeInMainWorld('vortex', bridge);

@@ -1,5 +1,7 @@
 import { app, clipboard, ipcMain, type IpcMainInvokeEvent } from 'electron';
-import { ipcChannels, type AppInfo } from '../../shared/ipc';
+import { ipcChannels, type AppInfo, type CaptureChoice } from '../../shared/ipc';
+import type { ScreenCapture } from '../capture/screen-capture';
+import type { SharingIndicator } from '../capture/sharing-indicator';
 import { originOf } from '../security/app-url';
 import { clearSession, loadSession, saveSession } from '../security/session-store';
 
@@ -12,7 +14,16 @@ function requireText(value: unknown): string {
   return value;
 }
 
-export function registerIpc(trustedOrigin: string): void {
+function requireChoice(value: unknown): CaptureChoice {
+  const { sourceId, audio } = (value ?? {}) as Partial<Record<keyof CaptureChoice, unknown>>;
+  return { sourceId: requireText(sourceId), audio: audio === true };
+}
+
+export function registerIpc(
+  trustedOrigin: string,
+  capture: ScreenCapture,
+  indicator: SharingIndicator,
+): void {
   const handle = <T>(channel: string, handler: (argument: unknown) => T): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, argument: unknown) => {
       const frame = event.senderFrame;
@@ -32,4 +43,7 @@ export function registerIpc(trustedOrigin: string): void {
   handle(ipcChannels.loadSession, loadSession);
   handle(ipcChannels.saveSession, (token) => saveSession(requireText(token)));
   handle(ipcChannels.clearSession, clearSession);
+  handle(ipcChannels.listCaptureSources, () => capture.listSources());
+  handle(ipcChannels.chooseCaptureSource, (choice) => capture.choose(requireChoice(choice)));
+  handle(ipcChannels.captureEnded, () => indicator.stop());
 }

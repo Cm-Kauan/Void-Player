@@ -13,6 +13,8 @@ import { AccessTokens } from './modules/auth/tokens.js';
 import { registerFriendRoutes } from './modules/friends/friends.routes.js';
 import { FriendsService } from './modules/friends/friends.service.js';
 import { registerHealthRoutes } from './modules/health/health.routes.js';
+import { registerMediaRoutes, registerMediaWebhook } from './modules/media/media.routes.js';
+import { MediaService, type MediaConfig } from './modules/media/media.service.js';
 import { RealtimeHub } from './modules/realtime/hub.js';
 import { PresenceTracker } from './modules/realtime/presence.js';
 import { registerRoomRoutes } from './modules/rooms/rooms.routes.js';
@@ -20,7 +22,7 @@ import { RoomsService } from './modules/rooms/rooms.service.js';
 import { registerUserRoutes } from './modules/users/users.routes.js';
 
 export interface AppOptions {
-  env: Pick<Env, 'LOG_LEVEL' | 'CORS_ORIGINS' | 'JWT_SECRET'>;
+  env: Pick<Env, 'LOG_LEVEL' | 'CORS_ORIGINS' | 'JWT_SECRET'> & MediaConfig;
   database: Pick<Database, 'ping' | 'client'>;
   version: string;
   rateLimitPerMinute?: number;
@@ -60,7 +62,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     hub.disconnectSession(sessionId),
   );
   const friends = new FriendsService(db, hub);
-  const rooms = new RoomsService(db, hub, friends);
+  const media = new MediaService(env, app.log);
+  const rooms = new RoomsService(db, hub, friends, media);
   const presence = new PresenceTracker(friends, rooms, app.log, options.offlineGraceMs ?? 45_000);
 
   hub.attach(app, {
@@ -78,6 +81,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   registerHealthRoutes(app, { version, database });
   registerAuthRoutes(app, auth, options.authAttemptsPerMinute ?? 10);
+  await registerMediaWebhook(app, media, rooms);
   await app.register(async (secured) => {
     requireAuthentication(secured, auth);
     registerUserRoutes(secured, db, async (userId) => {
@@ -85,6 +89,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     });
     registerFriendRoutes(secured, friends);
     registerRoomRoutes(secured, rooms);
+    registerMediaRoutes(secured, media, rooms);
   });
   return app;
 }

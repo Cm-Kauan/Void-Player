@@ -3,7 +3,7 @@ import { BrowserWindow } from 'electron';
 
 const TITLE_BAR_HEIGHT = 40;
 
-export function createMainWindow(url: string): BrowserWindow {
+export function createMainWindow(): BrowserWindow {
   const window = new BrowserWindow({
     title: 'Vortex',
     width: 1280,
@@ -26,9 +26,5 @@ export function createMainWindow(url: string): BrowserWindow {
   });
   window.removeMenu();
   window.once('ready-to-show', () => window.show());
-  window.loadURL(url).catch((error: unknown) => {
-    console.error('Falha ao carregar a interface:', error);
-    window.show();
-  });
   return window;
 }

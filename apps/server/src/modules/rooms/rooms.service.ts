@@ -9,6 +9,7 @@ import { isUniqueViolation } from '../../db/prisma-errors.js';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import { AppError } from '../../http/app-error.js';
 import type { FriendsService } from '../friends/friends.service.js';
+import type { MediaService } from '../media/media.service.js';
 import type { RealtimeHub } from '../realtime/hub.js';
 import { publicUserSelect } from '../users/user-view.js';
 import { generateRoomCode } from './room-code.js';
@@ -33,6 +34,7 @@ export class RoomsService {
     private readonly db: PrismaClient,
     private readonly hub: RealtimeHub,
     private readonly friends: FriendsService,
+    private readonly media: Pick<MediaService, 'removeParticipant' | 'closeRoom'>,
   ) {}
 
   async create(userId: string, name: string): Promise<Room> {
@@ -105,6 +107,8 @@ export class RoomsService {
       }
       return { remaining: others, invitees: [] };
     });
+    if (remaining.length > 0) this.media.removeParticipant(userId, roomId);
+    else this.media.closeRoom(roomId);
     this.hub.send([userId, ...remaining], 'room:changed');
     this.hub.send(invitees, 'invites:changed');
   }
@@ -118,6 +122,7 @@ export class RoomsService {
       if (locked.owner_id !== userId) throw new AppError('NOT_ROOM_OWNER');
       return { room: locked, memberIds: ids, invitees: await this.#closeInside(tx, roomId) };
     });
+    this.media.closeRoom(roomId);
     const others = memberIds.filter((id) => id !== userId);
     this.hub.send(others, 'room:closed', { roomId, roomName: room.name });
     this.hub.send(memberIds, 'room:changed');
@@ -229,6 +234,10 @@ export class RoomsService {
       });
     });
     return rows.reverse().map(toChatMessage);
+  }
+
+  async isMember(userId: string, roomId: string): Promise<boolean> {
+    return (await this.#activeRoomId(userId)) === roomId;
   }
 
   /** Avisa a sala que a conexão ou o nome desta pessoa mudou. */

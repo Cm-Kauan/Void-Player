@@ -1,13 +1,10 @@
 import type { ChildProcess } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
-import { launchApp, type LaunchedApp } from './launch';
+import { expect, test } from '@playwright/test';
+import { chat, navigate, participants, say, signUp, type Person } from './people';
 import { startServer, stopServer } from './server';
 
-const PASSWORD = 'uma-senha-bem-longa';
-
 let server: ChildProcess;
-let apps: LaunchedApp[] = [];
+let apps: Person[] = [];
 
 test.beforeEach(async () => {
   server = await startServer();
@@ -18,35 +15,14 @@ test.afterEach(async () => {
   await stopServer(server);
 });
 
-/** Abre um app próprio e cria uma conta pela interface. */
-async function signUp(displayName: string) {
-  const app = await launchApp();
-  apps.push(app);
-  const { page } = app;
-  const username = `t${randomBytes(6).toString('hex')}`;
-  await page.getByRole('button', { name: 'Criar conta' }).click();
-  await page.getByLabel('Como quer ser chamado').fill(displayName);
-  await page.getByLabel('Nome de usuário').fill(username);
-  await page.getByLabel('E-mail').fill(`${username}@example.com`);
-  await page.getByLabel('Senha').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Criar conta' }).click();
-  await expect(connection(page)).toContainText('Conectado');
-  return { page, username };
-}
-
-const connection = (page: Page) => page.getByRole('complementary').getByRole('status').first();
-const navigate = (page: Page, name: string | RegExp) =>
-  page.getByRole('navigation').getByRole('button', { name }).click();
-const participants = (page: Page) => page.getByRole('complementary', { name: 'Participantes' });
-const chat = (page: Page) => page.getByRole('log');
-
-async function say(page: Page, text: string): Promise<void> {
-  await page.getByLabel('Mensagem', { exact: true }).fill(text);
-  await page.keyboard.press('Enter');
+async function open(name: string): Promise<Person> {
+  const person = await signUp(name);
+  apps.push(person);
+  return person;
 }
 
 test('dois amigos se adicionam, dividem uma sala e conversam', async () => {
-  const [ana, bia] = await Promise.all([signUp('Ana'), signUp('Bia')]);
+  const [ana, bia] = await Promise.all([open('Ana'), open('Bia')]);
 
   await test.step('amizade', async () => {
     await navigate(ana.page, 'Amigos');
@@ -97,20 +73,19 @@ test('dois amigos se adicionam, dividem uma sala e conversam', async () => {
 });
 
 test('entra por código, sobrevive à queda do servidor e sai da conta', async () => {
-  const [ana, bia] = await Promise.all([signUp('Ana'), signUp('Bia')]);
+  const [ana, bia] = await Promise.all([open('Ana'), open('Bia')]);
   await ana.page.getByRole('button', { name: 'Criar sala' }).click();
   await ana.page.getByLabel('Nome da sala').fill('Sala');
   await ana.page.getByRole('dialog').getByRole('button', { name: 'Criar sala' }).click();
   await ana.page.getByRole('button', { name: /Copiar código/ }).click();
-  const app = apps[0]?.page === ana.page ? apps[0] : apps[1];
-  const code = await app?.app.evaluate(({ clipboard }) => clipboard.readText());
+  const code = await ana.app.evaluate(({ clipboard }) => clipboard.readText());
   expect(code).toMatch(/^\w{4}-\w{4}$/);
 
   await bia.page.getByRole('button', { name: 'Entrar com código' }).click();
   await bia.page.getByLabel('Código da sala').fill('ZZZZ-ZZZZ');
   await bia.page.getByRole('button', { name: 'Entrar na sala' }).click();
   await expect(bia.page.getByRole('alert')).toContainText('Sala não encontrada');
-  await bia.page.getByLabel('Código da sala').fill(code?.toLowerCase() ?? '');
+  await bia.page.getByLabel('Código da sala').fill(code.toLowerCase());
   await bia.page.getByRole('button', { name: 'Entrar na sala' }).click();
   await expect(participants(ana.page)).toContainText('Bia');
 

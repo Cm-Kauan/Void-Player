@@ -11,4 +11,4 @@ O loopback captura tudo o que o PC toca, inclusive a voz dos amigos no Vortex. S
 
 O app [`capture-lab`](../capture-lab.md) mede as duas situações lado a lado. O detector foi validado no Linux, onde a restrição não existe e o eco foi acusado como esperado.
 
-**Intenção:** usar a primeira opção e criar o helper só se o teste falhar. Onde nenhuma funcionar, o áudio do sistema fica desligado por padrão, com aviso.
+**Implementado na Fase 3:** a primeira opção, com o som do PC desligado por padrão e aviso sobre o eco. O helper nativo só será criado se o teste em Windows mostrar que é preciso.

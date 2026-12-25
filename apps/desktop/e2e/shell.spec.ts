@@ -14,7 +14,16 @@ test('abre pela origem própria, sem acesso a Node', async () => {
   const { page } = vortex;
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(page.url()).toBe('app://vortex/index.html');
-  const bridge = ['getAppInfo', 'copyText', 'loadSession', 'saveSession', 'clearSession'];
+  const bridge = [
+    'getAppInfo',
+    'copyText',
+    'loadSession',
+    'saveSession',
+    'clearSession',
+    'listCaptureSources',
+    'chooseCaptureSource',
+    'captureEnded',
+  ];
   const globals = await page.evaluate(() => ({
     require: typeof Reflect.get(globalThis, 'require'),
     process: typeof Reflect.get(globalThis, 'process'),
@@ -78,18 +87,26 @@ test('guarda a sessão criptografada, ou não guarda se o sistema não tiver cof
   }
 });
 
-test('nega captura, microfone, janelas novas e navegação externa', async () => {
+test('nega câmera, captura sem escolha, janelas novas e navegação externa', async () => {
   const { app, page } = vortex;
   const denied = await page.evaluate(async () => {
     const nameOf = (error: unknown) => (error instanceof Error ? error.name : 'desconhecido');
     const media = navigator.mediaDevices;
     return {
-      microphone: await media.getUserMedia({ audio: true }).then(() => 'liberado', nameOf),
+      camera: await media.getUserMedia({ video: true }).then(() => 'liberado', nameOf),
+      both: await media.getUserMedia({ audio: true, video: true }).then(() => 'liberado', nameOf),
+      location: (await navigator.permissions.query({ name: 'geolocation' })).state,
+      cameraState: (await navigator.permissions.query({ name: 'camera' })).state,
+      microphoneState: (await navigator.permissions.query({ name: 'microphone' })).state,
       screen: await media.getDisplayMedia().then(() => 'liberado', nameOf),
       popup: window.open('https://example.com') === null,
     };
   });
-  expect(denied.microphone).not.toBe('liberado');
+  expect(denied.camera).not.toBe('liberado');
+  expect(denied.both).not.toBe('liberado');
+  expect(denied.location).toBe('denied');
+  expect(denied.cameraState).toBe('denied');
+  expect(denied.microphoneState).toBe('granted');
   expect(denied.screen).not.toBe('liberado');
   expect(denied.popup).toBe(true);
 
@@ -99,4 +116,35 @@ test('nega captura, microfone, janelas novas e navegação externa', async () =>
   await page.waitForTimeout(300);
   expect(page.url()).toBe('app://vortex/index.html');
   expect(app.windows()).toHaveLength(1);
+});
+
+test('cada escolha de tela vale para uma única captura e liga o aviso', async () => {
+  const { app, page } = vortex;
+  const title = () =>
+    app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getTitle());
+  const result = await page.evaluate(async () => {
+    const capture = () =>
+      navigator.mediaDevices.getDisplayMedia().then(
+        (stream) =>
+          stream
+            .getTracks()
+            .map((track) => track.kind)
+            .join(),
+        () => 'negado',
+      );
+    const [source] = await window.vortex.listCaptureSources();
+    const unknown = await window.vortex
+      .chooseCaptureSource({ sourceId: 'screen:999:0', audio: false })
+      .then(
+        () => 'aceito',
+        () => 'recusado',
+      );
+    if (!source) return { unknown, attempts: [] };
+    await window.vortex.chooseCaptureSource({ sourceId: source.id, audio: false });
+    return { unknown, attempts: [await capture(), await capture()] };
+  });
+  expect(result).toEqual({ unknown: 'recusado', attempts: ['video', 'negado'] });
+  expect(await title()).toContain('Transmitindo');
+  await page.evaluate(() => window.vortex.captureEnded());
+  expect(await title()).toBe('Vortex');
 });

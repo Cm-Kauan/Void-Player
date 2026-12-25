@@ -10,10 +10,10 @@ Itens marcados com **(planejado)** ainda não existem no código.
 │    │ ponte tipada (preload, sandbox)       │
 │ Main: janela, protocolo app://, IPC        │
 └──────┬───────────────────────────┬─────────┘
-       │ HTTP(S) + WS              │ WebRTC (planejado)
+       │ HTTP(S) + WS              │ WebRTC
 ┌──────▼───────────┐       ┌───────▼─────────┐
 │ API (Fastify)    │       │ LiveKit SFU     │
-└──────┬───────────┘       │ (planejado)     │
+└──────┬───────────┘       │ (voz e vídeo)   │
   PostgreSQL               └─────────────────┘
 ```
 
@@ -23,7 +23,7 @@ Itens marcados com **(planejado)** ainda não existem no código.
 | -------------------- | ------------------------------------------------------------------- |
 | `apps/desktop`       | Aplicativo Electron                                                 |
 | `apps/capture-lab`   | Teste de captura da Fase 1.5. Independente do produto e descartável |
-| `apps/server`        | API REST e, depois, tempo real, autenticação e tokens do LiveKit    |
+| `apps/server`        | API REST, avisos em tempo real, autenticação e tokens do LiveKit    |
 | `packages/contracts` | Schemas Zod e tipos compartilhados                                  |
 | `packages/config`    | Configuração base do TypeScript                                     |
 
@@ -86,11 +86,20 @@ Os destinatários saem do banco a cada envio, e não de canais por sala. Assim, 
 
 São contados por conta nas rotas autenticadas e por IP nas demais. O login aceita 10 tentativas por minuto. Atrás de um proxy reverso, será preciso configurar `trustProxy` (Fase 5).
 
-## Transmissão (planejado)
+## Voz e transmissão
 
-1. A API confere a permissão na sala e emite um token LiveKit curto, restrito a ela.
-2. O app publica vídeo, áudio do sistema e microfone como tracks separadas.
-3. O SFU distribui a cada espectador a qualidade que a conexão suporta.
-4. Webhooks do LiveKit confirmam entradas, saídas e encerramentos ao backend.
+1. Ao entrar na sala, o app pede um token em `POST /rooms/:id/media-token`. A API confere a participação e assina um token de 2 minutos, só para aquela sala.
+2. O app conecta ao LiveKit. Microfone, tela e som do PC são publicados em separado, e só por ação da pessoa.
+3. O LiveKit distribui o vídeo em duas versões, conforme a conexão e o tamanho na tela de quem assiste.
+4. Sair, cair ou encerrar a sala remove a mídia da pessoa no LiveKit.
+5. O LiveKit avisa cada entrada em `POST /livekit/webhook`, com assinatura. Quem não está mais na sala é removido, mesmo com um token ainda válido.
 
-O áudio do sistema ficará atrás de uma interface própria, porque o método depende do teste em Windows. Veja o [ADR 0003](docs/adr/0003-audio-do-sistema.md).
+### Captura no desktop
+
+- O processo main só entrega a captura depois de uma escolha feita no app, e cada escolha vale uma vez (`main/capture/`).
+- Ao entregar, o main liga o aviso no título e no ícone da barra de tarefas. O app mostra uma faixa em todas as telas.
+- Permissões liberadas: microfone, captura de tela e tela cheia, só para a página do app. A câmera continua bloqueada.
+- Durante a transmissão, a janela não é pausada quando o jogo a cobre.
+- `renderer/services/media/` concentra o LiveKit. Os números da faixa vêm das estatísticas do WebRTC.
+
+O som do PC é opcional e começa desligado, pelo risco de eco. Veja os ADRs [0003](docs/adr/0003-audio-do-sistema.md) e [0005](docs/adr/0005-midia.md).

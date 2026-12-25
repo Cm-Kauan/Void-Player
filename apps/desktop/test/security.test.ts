@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { originOf, resolveAppFile } from '../src/main/security/app-url';
 import { buildContentPolicy } from '../src/main/security/content-policy';
 import { parseApiOrigin } from '../src/shared/api-url';
+import { livekitOrigins, parseLivekitUrl } from '../src/shared/livekit-url';
 
 const root = path.resolve('/app/renderer');
 
@@ -45,8 +46,29 @@ describe('parseApiOrigin', () => {
   );
 });
 
-it('a CSP libera rede só para a API', () => {
-  const policy = buildContentPolicy('https://api.exemplo.com');
-  expect(policy).toContain('connect-src https://api.exemplo.com wss://api.exemplo.com;');
+describe('parseLivekitUrl', () => {
+  it('usa o endereço local por padrão', () => {
+    expect(parseLivekitUrl(undefined)).toBe('ws://localhost:7880');
+    expect(parseLivekitUrl('wss://midia.exemplo.com/x')).toBe('wss://midia.exemplo.com');
+  });
+
+  it.each(['ws://midia.exemplo.com', 'ws://localhost.mal.com', 'http://localhost:7880'])(
+    'recusa %s',
+    (url) => {
+      expect(() => parseLivekitUrl(url)).toThrow(/wss/);
+    },
+  );
+
+  it('só libera outras regiões no LiveKit Cloud', () => {
+    expect(livekitOrigins('wss://app.livekit.cloud')).toContain('wss://*.livekit.cloud');
+    expect(livekitOrigins('wss://mal-livekit.cloud')).toHaveLength(2);
+  });
+});
+
+it('a CSP libera rede só para a API e o LiveKit', () => {
+  const policy = buildContentPolicy('https://api.exemplo.com', 'wss://midia.exemplo.com');
+  expect(policy).toContain(
+    'connect-src https://api.exemplo.com wss://api.exemplo.com wss://midia.exemplo.com https://midia.exemplo.com;',
+  );
   expect(policy).not.toContain('unsafe');
 });

@@ -33,12 +33,13 @@ Um item só é marcado quando o comportamento real foi verificado.
 
 ## Fase 3: Streaming
 
-- [ ] LiveKit e tokens por sala
-- [ ] Seletor de monitor e janela
-- [ ] Transmissão e reprodução, com tela cheia
-- [ ] Áudio do sistema, microfone e volume por participante
-- [ ] Qualidade: 720p/1080p, 30/60 FPS, bitrate e automático
-- [ ] Teste entre dois computadores
+- [x] LiveKit e tokens por sala
+- [x] Seletor de monitor e janela
+- [x] Transmissão e reprodução, com tela cheia
+- [x] Microfone e volume por participante
+- [ ] Som do PC: pronto e testado no Linux. Falta confirmar som e eco em um Windows com saída de áudio
+- [x] Qualidade: 720p/1080p, 30/60 FPS, bitrate e automático
+- [ ] Teste entre dois computadores, com placa de vídeo ([roteiro](docs/two-computers.md))
 
 ## Fase 4: Otimização
 

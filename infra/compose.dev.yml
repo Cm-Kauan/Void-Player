@@ -16,5 +16,22 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    # O endereço que os apps usam para vídeo e voz. Para outro PC da rede, veja docs/two-computers.md.
+    command: ['--config', '/etc/livekit.yaml', '--node-ip', '${LIVEKIT_NODE_IP:-127.0.0.1}']
+    ports:
+      - '${LIVEKIT_BIND:-127.0.0.1}:7880:7880'
+      - '${LIVEKIT_BIND:-127.0.0.1}:7881:7881'
+      - '${LIVEKIT_BIND:-127.0.0.1}:7882:7882/udp'
+    volumes:
+      - ./livekit.dev.yaml:/etc/livekit.yaml:ro
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:7880/']
+      interval: 2s
+      timeout: 3s
+      retries: 20
 volumes:
   postgres-data:

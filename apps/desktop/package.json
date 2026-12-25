@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test --project=shell",
-    "test:integration": "playwright test --project=integration"
+    "test:integration": "playwright test --project=integration --project=media"
   },
   "devDependencies": {
     "@fontsource-variable/onest": "6.0.0",
@@ -36,5 +36,8 @@
     "tailwindcss": "4.3.5",
     "vite": "8.4.6",
     "zod": "4.6.7"
+  },
+  "dependencies": {
+    "livekit-client": "2.26.3"
   }
 }

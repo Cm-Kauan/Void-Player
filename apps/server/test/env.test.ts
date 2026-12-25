@@ -5,6 +5,9 @@ const valid = {
   DATABASE_URL: 'postgresql://u:segredo@localhost:5432/db',
   CORS_ORIGINS: 'app://vortex, http://localhost:5173',
   JWT_SECRET: 'segredo-de-teste-com-mais-de-32-caracteres',
+  LIVEKIT_URL: 'wss://midia.exemplo.com',
+  LIVEKIT_API_KEY: 'chave',
+  LIVEKIT_API_SECRET: 'outro-segredo-com-mais-de-32-caracteres',
 };
 
 describe('loadEnv', () => {
@@ -29,6 +32,17 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...production, JWT_SECRET: example })).toThrow(/JWT_SECRET/);
     expect(() => loadEnv({ ...valid, JWT_SECRET: 'curto' })).toThrow(/JWT_SECRET/);
     expect(loadEnv(production).NODE_ENV).toBe('production');
+  });
+
+  it('exige LiveKit criptografado fora de localhost e segredo próprio em produção', () => {
+    const withUrl = (LIVEKIT_URL: string) => () => loadEnv({ ...valid, LIVEKIT_URL });
+    expect(withUrl('ws://localhost:7880')).not.toThrow();
+    expect(withUrl('ws://midia.exemplo.com')).toThrow(/LIVEKIT_URL/);
+    expect(withUrl('ws://localhost.mal.com')).toThrow(/LIVEKIT_URL/);
+    const LIVEKIT_API_SECRET = 'segredo-do-livekit-so-para-desenvolvimento';
+    expect(() => loadEnv({ ...valid, NODE_ENV: 'production', LIVEKIT_API_SECRET })).toThrow(
+      /LIVEKIT_API_SECRET/,
+    );
   });
 
   it('não revela valores na mensagem de erro', () => {

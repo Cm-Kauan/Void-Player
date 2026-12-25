@@ -1,6 +1,9 @@
 import path from 'node:path';
 import { app, BrowserWindow } from 'electron';
 import { parseApiOrigin } from '../shared/api-url';
+import { parseLivekitUrl } from '../shared/livekit-url';
+import { ScreenCapture } from './capture/screen-capture';
+import { SharingIndicator } from './capture/sharing-indicator';
 import { registerIpc } from './ipc/register-ipc';
 import { declareAppScheme, serveApp } from './security/app-protocol';
 import { APP_ORIGIN, originOf } from './security/app-url';
@@ -13,10 +16,20 @@ const startUrl = devServerUrl ?? `${APP_ORIGIN}/index.html`;
 
 function start(): void {
   const rendererRoot = path.join(import.meta.dirname, '../renderer');
-  lockDown();
-  serveApp(rendererRoot, parseApiOrigin(import.meta.env.VITE_API_URL));
-  registerIpc(originOf(startUrl) ?? APP_ORIGIN);
-  createMainWindow(startUrl);
+  const origin = originOf(startUrl) ?? APP_ORIGIN;
+  lockDown(origin);
+  serveApp(
+    rendererRoot,
+    parseApiOrigin(import.meta.env.VITE_API_URL),
+    parseLivekitUrl(import.meta.env.VITE_LIVEKIT_URL),
+  );
+  const window = createMainWindow();
+  const indicator = new SharingIndicator(window);
+  registerIpc(origin, new ScreenCapture(window, indicator), indicator);
+  window.loadURL(startUrl).catch((error: unknown) => {
+    console.error('Falha ao carregar a interface:', error);
+    window.show();
+  });
 }
 
 if (app.requestSingleInstanceLock()) {

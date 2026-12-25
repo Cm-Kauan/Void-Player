@@ -10,7 +10,7 @@ pnpm install
 
 2. Copie `apps/server/.env.example` para `apps/server/.env`. Os valores já servem para desenvolvimento.
 
-3. Suba o PostgreSQL:
+3. Suba o PostgreSQL e o LiveKit:
 
 ```bash
 pnpm infra:up
