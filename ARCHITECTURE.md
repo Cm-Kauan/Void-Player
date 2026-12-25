@@ -10,7 +10,7 @@ Itens marcados com **(planejado)** ainda não existem no código.
 │    │ ponte tipada (preload, sandbox)       │
 │ Main: janela, protocolo app://, IPC        │
 └──────┬───────────────────────────┬─────────┘
-       │ HTTP(S) + WS                 │ WebRTC (planejado)
+       │ HTTP(S) + WS              │ WebRTC (planejado)
 ┌──────▼───────────┐       ┌───────▼─────────┐
 │ API (Fastify)    │       │ LiveKit SFU     │
 └──────┬───────────┘       │ (planejado)     │

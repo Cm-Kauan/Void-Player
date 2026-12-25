@@ -25,7 +25,7 @@ export function useRealtime(onRoomClosed: ServerEvents['room:closed']): { connec
       transports: ['websocket'],
       forceNew: true,
       reconnectionDelay: 500,
-      reconnectionDelayMax: 5_000,
+      reconnectionDelayMax: 3_000,
       auth: (callback) => {
         session.getAccessToken().then(
           (token) => callback({ token }),

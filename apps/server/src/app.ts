@@ -69,7 +69,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     onPresenceChange: (userId, online) => presence.handleChange(userId, online),
   });
   app.addHook('onListen', () => presence.resume());
-  app.addHook('preClose', () => presence.stop());
+  app.addHook('preClose', () => {
+    presence.stop();
+    // Navegadores mantêm conexões de reserva, sem pedido, que prenderiam o desligamento.
+    // O prazo deixa terminar as respostas em andamento.
+    setTimeout(() => app.server.closeAllConnections(), 1_000).unref();
+  });
 
   registerHealthRoutes(app, { version, database });
   registerAuthRoutes(app, auth, options.authAttemptsPerMinute ?? 10);

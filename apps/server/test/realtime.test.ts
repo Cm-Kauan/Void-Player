@@ -1,3 +1,5 @@
+import { once } from 'node:events';
+import { connect } from 'node:net';
 import type { Room } from '@vortex/contracts';
 import { io } from 'socket.io-client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -47,6 +49,16 @@ describe('conexão', () => {
     await server.call('POST', '/auth/logout', { body: { refreshToken } });
     await dropped;
   });
+});
+
+it('desliga rápido mesmo com uma conexão aberta e sem uso', async () => {
+  const other = await startServer();
+  const idle = connect(Number(new URL(other.url).port), '127.0.0.1');
+  idle.on('error', () => undefined);
+  await once(idle, 'connect');
+  const startedAt = Date.now();
+  await other.stop();
+  expect(Date.now() - startedAt).toBeLessThan(3_000);
 });
 
 describe('quedas', () => {
