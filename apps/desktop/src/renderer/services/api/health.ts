@@ -1,7 +1,5 @@
 import { readinessSchema, type Readiness } from '@vortex/contracts';
-import { parseApiOrigin } from '../../../shared/api-url';
-
-export const apiOrigin = parseApiOrigin(import.meta.env.VITE_API_URL);
+import { apiOrigin } from './http';
 
 /** Lê a prontidão da API. Um 503 traz corpo válido e não é tratado como queda. */
 export async function fetchReadiness(signal: AbortSignal): Promise<Readiness> {

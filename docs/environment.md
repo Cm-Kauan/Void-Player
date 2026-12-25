@@ -4,18 +4,27 @@ Arquivos `.env` não entram no Git. Use os `.env.example` como base.
 
 ## Servidor (`apps/server/.env`)
 
-| Variável       | Padrão        | Descrição                                                          |
-| -------------- | ------------- | ------------------------------------------------------------------ |
-| `DATABASE_URL` | obrigatória   | Conexão do PostgreSQL. **Segredo** em produção                     |
-| `CORS_ORIGINS` | obrigatória   | Origens permitidas, separadas por vírgula, sem `*` nem barra final |
-| `NODE_ENV`     | `development` | `development`, `test` ou `production`                              |
-| `HOST`         | `127.0.0.1`   | Endereço de escuta                                                 |
-| `PORT`         | `3333`        | Porta HTTP                                                         |
-| `LOG_LEVEL`    | `info`        | `fatal` a `trace`, ou `silent`                                     |
+| Variável       | Padrão        | Descrição                                                                                                     |
+| -------------- | ------------- | ------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL` | obrigatória   | Conexão do PostgreSQL. **Segredo** em produção                                                                |
+| `CORS_ORIGINS` | obrigatória   | Origens permitidas, separadas por vírgula, sem `*` nem barra final                                            |
+| `JWT_SECRET`   | obrigatória   | Assina os tokens de acesso, com 32 caracteres ou mais. **Segredo**. O valor de exemplo é recusado em produção |
+| `NODE_ENV`     | `development` | `development`, `test` ou `production`                                                                         |
+| `HOST`         | `127.0.0.1`   | Endereço de escuta                                                                                            |
+| `PORT`         | `3333`        | Porta HTTP                                                                                                    |
+| `LOG_LEVEL`    | `info`        | `fatal` a `trace`, ou `silent`                                                                                |
 
 O servidor não inicia se algum valor for inválido. A mensagem cita a variável, nunca o valor.
 
 `CORS_ORIGINS` precisa conter `app://vortex` (app compilado) e, em desenvolvimento, `http://localhost:5173`.
+
+Para gerar um `JWT_SECRET`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Trocar esse valor derruba só os tokens de acesso, que o app renova sozinho.
 
 ## Desktop (`apps/desktop/.env`)
 

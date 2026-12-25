@@ -11,3 +11,6 @@ export function parseApiOrigin(value: string | undefined): string {
   }
   return url.origin;
 }
+
+/** Endereço do WebSocket da mesma API: ws em localhost, wss com HTTPS. */
+export const toWebSocketOrigin = (apiOrigin: string): string => apiOrigin.replace(/^http/, 'ws');

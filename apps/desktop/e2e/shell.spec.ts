@@ -1,3 +1,6 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { launchApp, type LaunchedApp } from './launch';
 
@@ -11,12 +14,13 @@ test('abre pela origem própria, sem acesso a Node', async () => {
   const { page } = vortex;
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(page.url()).toBe('app://vortex/index.html');
+  const bridge = ['getAppInfo', 'copyText', 'loadSession', 'saveSession', 'clearSession'];
   const globals = await page.evaluate(() => ({
     require: typeof Reflect.get(globalThis, 'require'),
     process: typeof Reflect.get(globalThis, 'process'),
     bridge: Object.keys(window.vortex),
   }));
-  expect(globals).toEqual({ require: 'undefined', process: 'undefined', bridge: ['getAppInfo'] });
+  expect(globals).toEqual({ require: 'undefined', process: 'undefined', bridge });
 });
 
 test('carrega sem violar a política de conteúdo', async () => {
@@ -27,19 +31,51 @@ test('carrega sem violar a política de conteúdo', async () => {
   });
   await page.reload();
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByRole('status')).toContainText('Sem conexão');
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('avisa que o servidor está fora do ar', async () => {
-  await expect(vortex.page.getByRole('status')).toContainText('Sem conexão');
+test('valida o formulário e avisa que o servidor está fora do ar', async () => {
+  const { page } = vortex;
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByText('Informe um e-mail válido.')).toBeVisible();
+  await expect(page.getByLabel('E-mail')).toBeFocused();
+  await page.getByLabel('E-mail').fill('ana@example.com');
+  await page.getByLabel('Senha').fill('uma-senha-bem-longa');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('alert')).toContainText('Não foi possível falar com o servidor.');
 });
 
-test('mostra a versão real obtida do processo main', async () => {
+test('obtém a versão real do processo main', async () => {
   const { app, page } = vortex;
   const version = await app.evaluate(({ app: electronApp }) => electronApp.getVersion());
-  await page.getByRole('button', { name: 'Configurações' }).click();
-  await expect(page.getByText(version, { exact: true })).toBeVisible();
+  expect((await page.evaluate(() => window.vortex.getAppInfo())).version).toBe(version);
+});
+
+test('guarda a sessão criptografada, ou não guarda se o sistema não tiver cofre', async () => {
+  const profile = await mkdtemp(path.join(tmpdir(), 'vortex-session-'));
+  const token = 'token-de-teste-legivel';
+  try {
+    const first = await launchApp(profile);
+    await first.page.evaluate((value) => window.vortex.saveSession(value), token);
+    await first.close();
+
+    const second = await launchApp(profile);
+    const restored = await second.page.evaluate(() => window.vortex.loadSession());
+    if (process.platform === 'win32') {
+      expect(restored).toBe(token);
+      const file = await readFile(path.join(profile, 'session.bin'));
+      expect(file.includes(token)).toBe(false);
+      await second.page.evaluate(() => window.vortex.clearSession());
+      expect(await second.page.evaluate(() => window.vortex.loadSession())).toBeNull();
+    } else {
+      // O Linux dos testes não tem cofre de senhas.
+      expect(restored).toBeNull();
+    }
+    await second.close();
+  } finally {
+    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+  }
 });
 
 test('nega captura, microfone, janelas novas e navegação externa', async () => {

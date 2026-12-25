@@ -9,9 +9,9 @@ export interface LaunchedApp {
   close: () => Promise<void>;
 }
 
-/** Abre o app compilado com um perfil descartável. */
-export async function launchApp(): Promise<LaunchedApp> {
-  const profile = await mkdtemp(path.join(tmpdir(), 'vortex-e2e-'));
+/** Abre o app compilado. Sem `keepProfile`, usa um perfil novo e o apaga ao fechar. */
+export async function launchApp(keepProfile?: string): Promise<LaunchedApp> {
+  const profile = keepProfile ?? (await mkdtemp(path.join(tmpdir(), 'vortex-e2e-')));
   const args = [path.resolve(import.meta.dirname, '..'), `--user-data-dir=${profile}`];
   // O sandbox do Chromium no Linux não funciona como root nem em runners de CI. No Windows, fica ativo.
   if (process.platform === 'linux') args.push('--no-sandbox');
@@ -22,7 +22,7 @@ export async function launchApp(): Promise<LaunchedApp> {
     page,
     close: async () => {
       await app.close();
-      await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+      if (!keepProfile) await rm(profile, { recursive: true, force: true, maxRetries: 5 });
     },
   };
 }

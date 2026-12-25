@@ -10,7 +10,7 @@ Itens marcados com **(planejado)** ainda não existem no código.
 │    │ ponte tipada (preload, sandbox)       │
 │ Main: janela, protocolo app://, IPC        │
 └──────┬───────────────────────────┬─────────┘
-       │ HTTP(S)                   │ WebRTC (planejado)
+       │ HTTP(S) + WS                 │ WebRTC (planejado)
 ┌──────▼───────────┐       ┌───────▼─────────┐
 │ API (Fastify)    │       │ LiveKit SFU     │
 └──────┬───────────┘       │ (planejado)     │
@@ -34,7 +34,7 @@ Itens marcados com **(planejado)** ainda não existem no código.
 - `preload/`: expõe funções específicas em `window.vortex`, nunca o `ipcRenderer`.
 - `shared/`: contrato do IPC e validação do endereço da API.
 - `renderer/features/`: uma pasta por área do produto.
-- `renderer/services/`: comunicação externa. Componentes não chamam `fetch`.
+- `renderer/services/`: API, sessão e tempo real. Componentes não chamam `fetch`.
 
 ### Segurança do app
 
@@ -53,14 +53,38 @@ No modo de desenvolvimento, a interface vem do Vite e **não** recebe a CSP. Os 
 - `app.ts` monta a aplicação com dependências injetadas, o que permite testar sem rede.
 - `modules/` tem uma pasta por domínio.
 - Erros seguem o formato `{ error: { code, message, requestId } }`; detalhes internos vão só para o log.
-- CORS por lista de origens, limite de 300 requisições por minuto por IP e corpo máximo de 64 KB.
+- CORS por lista de origens, também conferida no WebSocket, e corpo máximo de 64 KB.
 
 | Rota                | Uso                           |
 | ------------------- | ----------------------------- |
 | `GET /health`       | O processo está vivo          |
 | `GET /health/ready` | Banco respondendo: 200 ou 503 |
 
-O limite por IP usa o endereço da conexão. Atrás de um proxy reverso, será preciso configurar `trustProxy` (Fase 5).
+## Contas e sessões
+
+- Senhas com Argon2id. O login leva o mesmo tempo com ou sem conta, para não revelar e-mails.
+- Token de acesso (JWT) de 15 minutos e token de renovação de 30 dias, trocado a cada uso. O banco guarda só o hash.
+- Um token de renovação antigo que reaparece encerra a sessão, pois indica cópia. Há 30 s de tolerância para respostas perdidas na rede.
+- Cada chamada confere se a sessão ainda existe, então sair da conta vale na hora e derruba o WebSocket.
+- No desktop, o token de renovação fica no disco com `safeStorage` (DPAPI no Windows). O de acesso, só em memória.
+
+## Salas
+
+- Cada pessoa fica em uma sala por vez, garantido por índice único no banco.
+- Entradas, saídas, mensagens e encerramento travam a linha da sala e acontecem em sequência.
+- Se o administrador sai, a administração passa a quem está há mais tempo. A sala vazia fecha.
+- Quem perde a conexão aparece como "Reconectando" e sai após 45 s.
+- Encerrar apaga mensagens e convites. Nome, participantes e datas ficam para as salas recentes.
+
+## Tempo real
+
+Toda ação passa pela API REST. O WebSocket (Socket.IO) só leva avisos do servidor ao app. Eventos `*:changed` não têm dados: o app busca o estado atual, e a ordem de chegada não importa. Só `chat:message` traz conteúdo.
+
+Os destinatários saem do banco a cada envio, e não de canais por sala. Assim, quem saiu nunca recebe mensagens. Veja o [ADR 0004](docs/adr/0004-tempo-real.md).
+
+## Limites de uso
+
+São contados por conta nas rotas autenticadas e por IP nas demais. O login aceita 10 tentativas por minuto. Atrás de um proxy reverso, será preciso configurar `trustProxy` (Fase 5).
 
 ## Transmissão (planejado)
 

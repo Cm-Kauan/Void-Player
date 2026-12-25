@@ -5,6 +5,7 @@ import type { Connection, ConnectionState } from './useConnection';
 export const connectionText: Record<ConnectionState, { label: string; hint: string }> = {
   connecting: { label: 'Conectando', hint: 'Procurando o servidor' },
   online: { label: 'Conectado', hint: 'Servidor respondendo' },
+  reconnecting: { label: 'Reconectando', hint: 'Aguardando avisos ao vivo' },
   degraded: { label: 'Instável', hint: 'Banco de dados fora do ar' },
   offline: { label: 'Sem conexão', hint: 'Servidor fora do ar' },
 };
@@ -12,6 +13,7 @@ export const connectionText: Record<ConnectionState, { label: string; hint: stri
 const dotColor: Record<ConnectionState, string> = {
   connecting: 'bg-muted animate-pulse',
   online: 'bg-ok',
+  reconnecting: 'bg-warn animate-pulse',
   degraded: 'bg-warn',
   offline: 'bg-bad',
 };

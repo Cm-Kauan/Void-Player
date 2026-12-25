@@ -2,7 +2,7 @@
 
 Aplicativo desktop para grupos de amigos compartilharem jogos e telas em tempo real. Plataforma inicial: Windows 10 e 11.
 
-> **Estado atual: Fase 1 (fundação).** O app abre, conecta à API e mostra o estado do servidor. Contas, salas, chat e transmissão **ainda não existem**. Veja o [ROADMAP](ROADMAP.md).
+> **Estado atual: Fase 2 (salas).** Contas, amigos, salas privadas, convites e chat funcionam. Transmissão de tela e voz **ainda não existem**. Veja o [ROADMAP](ROADMAP.md).
 
 ## Começar
 

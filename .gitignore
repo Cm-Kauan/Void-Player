@@ -3,6 +3,7 @@ dist/
 out/
 release/
 coverage/
+perfil-*/
 test-results/
 playwright-report/
 apps/server/src/generated/

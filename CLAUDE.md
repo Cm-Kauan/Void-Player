@@ -5,7 +5,7 @@ App desktop de transmissão de jogos (Electron + Fastify + LiveKit). Leia `ROADM
 ## Comandos
 
 - `pnpm prepare:code`: compila os contratos e gera o cliente Prisma. Necessário antes de rodar tarefas de um pacote isolado.
-- `pnpm typecheck`, `pnpm lint`, `pnpm test`: verificações. Os testes do servidor exigem `pnpm infra:up` e `pnpm db:migrate`.
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`: verificações. Os testes do servidor exigem `pnpm infra:up` e usam um banco próprio (`vortex_test`), criado sozinho.
 - `pnpm test:e2e`: abre o Electron real. Exige a porta 3333 livre.
 - `pnpm --filter @vortex/desktop test:integration`: app e API reais juntos. Exige `pnpm build`, banco migrado e a porta 3333 livre.
 - `pnpm --filter @vortex/capture-lab test:e2e`: mede vídeo e áudio de verdade (cerca de 1 min). Exige `build` antes.
@@ -20,6 +20,9 @@ App desktop de transmissão de jogos (Electron + Fastify + LiveKit). Leia `ROADM
 - O renderer não importa `electron` nem `node:*`. Canal IPC novo: declarar em `src/shared/ipc.ts` e registrar por `register-ipc.ts`, que valida a origem.
 - Permissões são negadas por padrão em `lockdown.ts`. Liberar uma por vez, com teste.
 - Tipos trocados entre app e servidor ficam em `packages/contracts`, com schema Zod.
+- Toda ação do app passa pela API REST. O WebSocket só avisa, e o app busca o estado atual.
+- Mudança em sala trava a linha da sala na transação (`rooms.service.ts`). Evento é enviado só depois do commit.
+- Permissão se confere no servidor, sempre, e ganha teste com alguém de fora.
 - Textos da interface em português do Brasil.
 - Mudança relevante atualiza `ROADMAP.md`, `CHANGELOG.md` e, se for decisão de arquitetura, um ADR.
 

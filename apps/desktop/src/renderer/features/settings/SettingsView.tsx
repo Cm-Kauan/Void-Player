@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { apiOrigin } from '../../services/api/health';
+import type { Me } from '@vortex/contracts';
+import { apiOrigin } from '../../services/api/http';
 import { connectionText } from '../connection/ConnectionStatus';
 import type { Connection } from '../connection/useConnection';
+import { ProfileSection } from '../profile/ProfileSection';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -15,12 +17,11 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 const databaseText = { up: 'Respondendo', down: 'Fora do ar' };
 
-export function SettingsView({ connection }: { connection: Connection }) {
+export function SettingsView({ connection, user }: { connection: Connection; user: Me }) {
   const info = useQuery({
     queryKey: ['app-info'],
     queryFn: () => window.vortex.getAppInfo(),
     staleTime: Infinity,
-    networkMode: 'always',
   });
   const infoValue = (value: string | undefined) =>
     value ?? (info.isError ? 'Não foi possível ler' : 'Carregando');
@@ -29,6 +30,10 @@ export function SettingsView({ connection }: { connection: Connection }) {
   return (
     <div className="max-w-2xl p-8">
       <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
+
+      <div className="mt-8">
+        <ProfileSection user={user} />
+      </div>
 
       <h2 className="mt-8 mb-2 text-base font-semibold">Servidor</h2>
       <dl>

@@ -6,7 +6,7 @@ import { ConnectionStatus } from '../src/renderer/features/connection/Connection
 import { useConnection } from '../src/renderer/features/connection/useConnection';
 
 function Harness() {
-  return <ConnectionStatus connection={useConnection()} />;
+  return <ConnectionStatus connection={useConnection(true)} />;
 }
 
 function renderWith(fetchMock: typeof fetch) {

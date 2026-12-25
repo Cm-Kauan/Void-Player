@@ -47,6 +47,6 @@ describe('parseApiOrigin', () => {
 
 it('a CSP libera rede só para a API', () => {
   const policy = buildContentPolicy('https://api.exemplo.com');
-  expect(policy).toContain('connect-src https://api.exemplo.com;');
+  expect(policy).toContain('connect-src https://api.exemplo.com wss://api.exemplo.com;');
   expect(policy).not.toContain('unsafe');
 });

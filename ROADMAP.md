@@ -24,12 +24,12 @@ Um item só é marcado quando o comportamento real foi verificado.
 
 ## Fase 2: Salas
 
-- [ ] Cadastro, login e sessões
-- [ ] Amigos: adicionar, aceitar, remover e ver quem está online
-- [ ] Salas privadas, código, convite, saída e encerramento
-- [ ] Participantes e administrador
-- [ ] Chat em tempo real com histórico da sessão
-- [ ] Histórico de salas recentes
+- [x] Cadastro, login e sessões
+- [x] Amigos: adicionar, aceitar, remover e ver quem está online
+- [x] Salas privadas, código, convite, saída e encerramento
+- [x] Participantes e administrador
+- [x] Chat em tempo real com histórico da sessão
+- [x] Histórico de salas recentes
 
 ## Fase 3: Streaming
 
