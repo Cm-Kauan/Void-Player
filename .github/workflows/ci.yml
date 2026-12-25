@@ -66,6 +66,10 @@ jobs:
       - run: pnpm --filter @vortex/capture-lab test:e2e
         env:
           LAB_EXECUTABLE: ${{ github.workspace }}\apps\capture-lab\release\win-unpacked\Vortex Teste de Captura.exe
+      - name: Mostrar medições
+        if: always()
+        shell: bash
+        run: cat apps/capture-lab/test-results/report.json
       - uses: actions/upload-artifact@v4
         with:
           name: vortex-teste-de-captura
