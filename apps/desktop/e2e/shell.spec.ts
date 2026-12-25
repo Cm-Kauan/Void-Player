@@ -1,8 +1,8 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { launchApp, type LaunchedApp } from './launch';
+import { launchApp, removeProfile, type LaunchedApp } from './launch';
 
 let vortex: LaunchedApp;
 test.beforeAll(async () => {
@@ -66,24 +66,30 @@ test('guarda a sessão criptografada, ou não guarda se o sistema não tiver cof
   const token = 'token-de-teste-legivel';
   try {
     const first = await launchApp(profile);
-    await first.page.evaluate((value) => window.vortex.saveSession(value), token);
-    await first.close();
+    try {
+      await first.page.evaluate((value) => window.vortex.saveSession(value), token);
+    } finally {
+      await first.close();
+    }
 
     const second = await launchApp(profile);
-    const restored = await second.page.evaluate(() => window.vortex.loadSession());
-    if (process.platform === 'win32') {
-      expect(restored).toBe(token);
-      const file = await readFile(path.join(profile, 'session.bin'));
-      expect(file.includes(token)).toBe(false);
-      await second.page.evaluate(() => window.vortex.clearSession());
-      expect(await second.page.evaluate(() => window.vortex.loadSession())).toBeNull();
-    } else {
-      // O Linux dos testes não tem cofre de senhas.
-      expect(restored).toBeNull();
+    try {
+      const restored = await second.page.evaluate(() => window.vortex.loadSession());
+      if (process.platform === 'win32') {
+        expect(restored).toBe(token);
+        const file = await readFile(path.join(profile, 'session.bin'));
+        expect(file.includes(token)).toBe(false);
+        await second.page.evaluate(() => window.vortex.clearSession());
+        expect(await second.page.evaluate(() => window.vortex.loadSession())).toBeNull();
+      } else {
+        // O Linux dos testes não tem cofre de senhas.
+        expect(restored).toBeNull();
+      }
+    } finally {
+      await second.close();
     }
-    await second.close();
   } finally {
-    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+    await removeProfile(profile);
   }
 });
 

@@ -51,6 +51,7 @@ jobs:
       - run: pnpm --filter @vortex/desktop test:e2e
       # Salas, voz e transmissão entre dois apps no Windows. Sem GPU e sem saída de som.
       - name: Integração no Windows
+        if: ${{ !cancelled() }}
         shell: bash
         env:
           DATABASE_URL: postgresql://postgres:root@localhost:5432/postgres
