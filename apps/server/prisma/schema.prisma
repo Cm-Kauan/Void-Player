@@ -9,13 +9,126 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Base de identidade. Credenciais e sessões entram na Fase 2, com a autenticação.
 model User {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  email       String   @unique @db.VarChar(254)
-  displayName String   @map("display_name") @db.VarChar(32)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id           String   @id @default(uuid(7)) @db.Uuid
+  email        String   @unique @db.VarChar(254)
+  username     String   @unique @db.VarChar(20)
+  displayName  String   @map("display_name") @db.VarChar(32)
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions        Session[]
+  friendshipsLow  Friendship[] @relation("low")
+  friendshipsHigh Friendship[] @relation("high")
+  ownedRooms      Room[]
+  memberships     RoomMember[]
+  messages        Message[]
+  invitesSent     RoomInvite[] @relation("inviter")
+  invitesReceived RoomInvite[] @relation("invitee")
 
   @@map("users")
+}
+
+/// Um login em um dispositivo. O banco guarda só o hash do token de renovação.
+model Session {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @map("token_hash") @db.Char(64)
+  /// Token anterior: tolerado por instantes após a troca; depois disso, indica roubo.
+  previousHash String?   @map("previous_hash") @db.Char(64)
+  rotatedAt    DateTime  @default(now()) @map("rotated_at") @db.Timestamptz(3)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+
+  @@map("friendship_status")
+}
+
+/// Uma linha por par, com os ids em ordem (low < high), o que impede pedidos duplicados.
+model Friendship {
+  lowId       String           @map("low_id") @db.Uuid
+  highId      String           @map("high_id") @db.Uuid
+  requesterId String           @map("requester_id") @db.Uuid
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  low  User @relation("low", fields: [lowId], references: [id], onDelete: Cascade)
+  high User @relation("high", fields: [highId], references: [id], onDelete: Cascade)
+
+  @@id([lowId, highId])
+  @@index([highId])
+  @@map("friendships")
+}
+
+model Room {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  code      String    @unique @db.VarChar(8)
+  name      String    @db.VarChar(40)
+  ownerId   String    @map("owner_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  closedAt  DateTime? @map("closed_at") @db.Timestamptz(3)
+
+  owner    User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members  RoomMember[]
+  messages Message[]
+  invites  RoomInvite[]
+
+  @@index([ownerId])
+  @@map("rooms")
+}
+
+/// Quem está ou esteve na sala. `leftAt` nulo significa presente.
+/// A migração cria um índice único parcial: cada pessoa fica em uma sala por vez.
+model RoomMember {
+  roomId   String    @map("room_id") @db.Uuid
+  userId   String    @map("user_id") @db.Uuid
+  joinedAt DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
+  leftAt   DateTime? @map("left_at") @db.Timestamptz(3)
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
+  @@index([userId, joinedAt])
+  @@map("room_members")
+}
+
+model RoomInvite {
+  roomId    String   @map("room_id") @db.Uuid
+  inviteeId String   @map("invitee_id") @db.Uuid
+  inviterId String   @map("inviter_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  room    Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  invitee User @relation("invitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  inviter User @relation("inviter", fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, inviteeId])
+  @@index([inviteeId])
+  @@map("room_invites")
+}
+
+/// Mensagens existem só enquanto a sala está aberta.
+model Message {
+  id       String   @id @default(uuid(7)) @db.Uuid
+  roomId   String   @map("room_id") @db.Uuid
+  authorId String   @map("author_id") @db.Uuid
+  body     String   @db.VarChar(1000)
+  sentAt   DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+
+  room   Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, sentAt])
+  @@map("messages")
 }

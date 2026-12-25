@@ -4,6 +4,7 @@ import { loadEnv } from '../src/config/env.js';
 const valid = {
   DATABASE_URL: 'postgresql://u:segredo@localhost:5432/db',
   CORS_ORIGINS: 'app://vortex, http://localhost:5173',
+  JWT_SECRET: 'segredo-de-teste-com-mais-de-32-caracteres',
 };
 
 describe('loadEnv', () => {
@@ -20,6 +21,15 @@ describe('loadEnv', () => {
       expect(() => loadEnv({ ...valid, CORS_ORIGINS: origin })).toThrow(/CORS_ORIGINS/);
     },
   );
+
+  it('exige um segredo próprio em produção', () => {
+    const example = 'troque-este-segredo-so-para-desenvolvimento';
+    expect(loadEnv({ ...valid, JWT_SECRET: example }).JWT_SECRET).toBe(example);
+    const production = { ...valid, NODE_ENV: 'production' };
+    expect(() => loadEnv({ ...production, JWT_SECRET: example })).toThrow(/JWT_SECRET/);
+    expect(() => loadEnv({ ...valid, JWT_SECRET: 'curto' })).toThrow(/JWT_SECRET/);
+    expect(loadEnv(production).NODE_ENV).toBe('production');
+  });
 
   it('não revela valores na mensagem de erro', () => {
     const load = () => loadEnv({ ...valid, DATABASE_URL: 'mysql://root:segredo@host' });

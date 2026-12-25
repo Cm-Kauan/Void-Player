@@ -6,33 +6,80 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { Env } from './config/env.js';
 import type { Database } from './db/database.js';
 import { registerErrorHandling } from './http/errors.js';
+import { requireAuthentication } from './modules/auth/authenticate.js';
+import { registerAuthRoutes } from './modules/auth/auth.routes.js';
+import { AuthService } from './modules/auth/auth.service.js';
+import { AccessTokens } from './modules/auth/tokens.js';
+import { registerFriendRoutes } from './modules/friends/friends.routes.js';
+import { FriendsService } from './modules/friends/friends.service.js';
 import { registerHealthRoutes } from './modules/health/health.routes.js';
+import { RealtimeHub } from './modules/realtime/hub.js';
+import { PresenceTracker } from './modules/realtime/presence.js';
+import { registerRoomRoutes } from './modules/rooms/rooms.routes.js';
+import { RoomsService } from './modules/rooms/rooms.service.js';
+import { registerUserRoutes } from './modules/users/users.routes.js';
 
 export interface AppOptions {
-  env: Pick<Env, 'LOG_LEVEL' | 'CORS_ORIGINS'>;
-  database: Pick<Database, 'ping'>;
+  env: Pick<Env, 'LOG_LEVEL' | 'CORS_ORIGINS' | 'JWT_SECRET'>;
+  database: Pick<Database, 'ping' | 'client'>;
   version: string;
   rateLimitPerMinute?: number;
+  authAttemptsPerMinute?: number;
+  /** Quanto tempo alguém sem conexão continua na sala. */
+  offlineGraceMs?: number;
 }
 
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
+  const { env, database, version } = options;
   const app = Fastify({
     bodyLimit: 64 * 1024,
     genReqId: () => randomUUID(),
     logger: {
-      level: options.env.LOG_LEVEL,
+      level: env.LOG_LEVEL,
       redact: ['req.headers.authorization', 'req.headers.cookie'],
     },
   });
 
   registerErrorHandling(app);
+  app.decorateRequest('identity', null);
   await app.register(helmet);
-  await app.register(cors, { origin: options.env.CORS_ORIGINS });
+  await app.register(cors, {
+    origin: env.CORS_ORIGINS,
+    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+  });
   await app.register(rateLimit, {
-    max: options.rateLimitPerMinute ?? 300,
+    max: options.rateLimitPerMinute ?? 600,
     timeWindow: '1 minute',
+    // Por conta quando há login, para que amigos na mesma rede não dividam o limite.
+    keyGenerator: (request) => request.identity?.userId ?? request.ip,
   });
 
-  registerHealthRoutes(app, { version: options.version, database: options.database });
+  const db = database.client;
+  const hub = new RealtimeHub();
+  const auth = new AuthService(db, new AccessTokens(env.JWT_SECRET), (sessionId) =>
+    hub.disconnectSession(sessionId),
+  );
+  const friends = new FriendsService(db, hub);
+  const rooms = new RoomsService(db, hub, friends);
+  const presence = new PresenceTracker(friends, rooms, app.log, options.offlineGraceMs ?? 45_000);
+
+  hub.attach(app, {
+    corsOrigins: env.CORS_ORIGINS,
+    authenticate: (token) => auth.authenticate(token),
+    onPresenceChange: (userId, online) => presence.handleChange(userId, online),
+  });
+  app.addHook('onListen', () => presence.resume());
+  app.addHook('preClose', () => presence.stop());
+
+  registerHealthRoutes(app, { version, database });
+  registerAuthRoutes(app, auth, options.authAttemptsPerMinute ?? 10);
+  await app.register(async (secured) => {
+    requireAuthentication(secured, auth);
+    registerUserRoutes(secured, db, async (userId) => {
+      await Promise.all([friends.notifyFriendsOf(userId), rooms.notifyRoomOf(userId)]);
+    });
+    registerFriendRoutes(secured, friends);
+    registerRoomRoutes(secured, rooms);
+  });
   return app;
 }

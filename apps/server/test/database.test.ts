@@ -1,9 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { createDatabase } from '../src/db/database.js';
+import { testDatabaseUrl } from './support/test-database.js';
 
-// Teste real: exige PostgreSQL migrado (pnpm infra:up && pnpm db:migrate).
-const url = process.env.DATABASE_URL ?? 'postgresql://vortex:vortex_dev@localhost:5432/vortex';
-const database = createDatabase(url);
+const database = createDatabase(testDatabaseUrl);
 afterAll(() => database.close());
 
 describe('PostgreSQL', () => {
@@ -14,12 +13,13 @@ describe('PostgreSQL', () => {
   it('tem a migração aplicada e garante e-mail único', async () => {
     const rollback = new Error('rollback');
     const email = `teste-${crypto.randomUUID()}@example.com`;
+    const data = { email, displayName: 'Teste', passwordHash: 'x' };
     const run = database.client.$transaction(async (tx) => {
-      const user = await tx.user.create({ data: { email, displayName: 'Teste' } });
+      const user = await tx.user.create({ data: { ...data, username: 'teste_a' } });
       expect(user.id).toMatch(/^[0-9a-f-]{36}$/);
-      await expect(tx.user.create({ data: { email, displayName: 'Outro' } })).rejects.toMatchObject(
-        { code: 'P2002' },
-      );
+      await expect(
+        tx.user.create({ data: { ...data, username: 'teste_b' } }),
+      ).rejects.toMatchObject({ code: 'P2002' });
       throw rollback;
     });
     await expect(run).rejects.toBe(rollback);

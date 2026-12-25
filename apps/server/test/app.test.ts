@@ -2,13 +2,18 @@ import { apiErrorSchema, healthSchema, readinessSchema } from '@vortex/contracts
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp, type AppOptions } from '../src/app.js';
+import type { Database } from '../src/db/database.js';
+
+/** Estas rotas não usam o cliente do banco. */
+const client = {} as Database['client'];
+const JWT_SECRET = 'segredo-de-teste-com-mais-de-32-caracteres';
 
 let app: FastifyInstance | undefined;
 
 async function start(overrides: Partial<AppOptions> = {}): Promise<FastifyInstance> {
   app = await buildApp({
-    env: { LOG_LEVEL: 'silent', CORS_ORIGINS: ['app://vortex'] },
-    database: { ping: () => Promise.resolve() },
+    env: { LOG_LEVEL: 'silent', CORS_ORIGINS: ['app://vortex'], JWT_SECRET },
+    database: { client, ping: () => Promise.resolve() },
     version: '1.2.3',
     ...overrides,
   });
@@ -22,7 +27,9 @@ afterEach(async () => {
 
 describe('API', () => {
   it('responde /health sem consultar o banco', async () => {
-    const server = await start({ database: { ping: () => Promise.reject(new Error('fora')) } });
+    const server = await start({
+      database: { client, ping: () => Promise.reject(new Error('fora')) },
+    });
     const response = await server.inject('/health');
     expect(response.statusCode).toBe(200);
     expect(healthSchema.parse(response.json()).version).toBe('1.2.3');
@@ -30,7 +37,7 @@ describe('API', () => {
 
   it('devolve 503 sem vazar detalhes quando o banco falha', async () => {
     const ping = () => Promise.reject(new Error('senha incorreta de vortex'));
-    const response = await (await start({ database: { ping } })).inject('/health/ready');
+    const response = await (await start({ database: { client, ping } })).inject('/health/ready');
     expect(response.statusCode).toBe(503);
     expect(readinessSchema.parse(response.json()).checks.database).toBe('down');
     expect(response.body).not.toContain('senha');

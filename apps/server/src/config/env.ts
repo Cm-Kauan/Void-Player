@@ -16,14 +16,25 @@ const origins = z
       .min(1),
   );
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  HOST: z.string().min(1).default('127.0.0.1'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3333),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'deve começar com postgresql://'),
-  CORS_ORIGINS: origins,
-});
+/** Valor público do `.env.example`. Serve só para desenvolvimento. */
+const EXAMPLE_JWT_SECRET = 'troque-este-segredo-so-para-desenvolvimento';
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    HOST: z.string().min(1).default('127.0.0.1'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3333),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'deve começar com postgresql://'),
+    CORS_ORIGINS: origins,
+    JWT_SECRET: z.string().min(32, 'use pelo menos 32 caracteres'),
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || env.JWT_SECRET !== EXAMPLE_JWT_SECRET, {
+    path: ['JWT_SECRET'],
+    message: 'o valor de exemplo não pode ser usado em produção',
+  });
 
 export type Env = z.infer<typeof envSchema>;
 
