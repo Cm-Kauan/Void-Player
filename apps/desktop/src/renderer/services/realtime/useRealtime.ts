@@ -1,4 +1,4 @@
-import type { ChatMessage, ClientEvents, ServerEvents } from '@vortex/contracts';
+import type { ClientEvents, ServerEvents } from '@vortex/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
@@ -6,7 +6,7 @@ import { toWebSocketOrigin } from '../../../shared/api-url';
 import { apiOrigin } from '../api/http';
 import { queryKeys } from '../api/keys';
 import { useSession } from '../session/SessionContext';
-import { mergeMessages } from './messages';
+import { receiveMessage, refetchAfterEvent } from './cache';
 
 const RETRY_MS = 2_000;
 
@@ -19,8 +19,7 @@ export function useRealtime(onRoomClosed: ServerEvents['room:closed']): { connec
 
   useEffect(() => {
     let retry: ReturnType<typeof setTimeout> | undefined;
-    const refetch = (queryKey: readonly string[]) =>
-      void queryClient.invalidateQueries({ queryKey });
+    const refetch = (queryKey?: readonly string[]) => void refetchAfterEvent(queryClient, queryKey);
     const socket: Socket<ServerEvents, ClientEvents> = io(toWebSocketOrigin(apiOrigin), {
       transports: ['websocket'],
       forceNew: true,
@@ -37,7 +36,7 @@ export function useRealtime(onRoomClosed: ServerEvents['room:closed']): { connec
     socket.on('connect', () => {
       setConnected(true);
       // Busca o que pode ter mudado enquanto não havia conexão.
-      void queryClient.invalidateQueries();
+      refetch();
     });
     const scheduleRetry = () => {
       clearTimeout(retry);
@@ -60,13 +59,7 @@ export function useRealtime(onRoomClosed: ServerEvents['room:closed']): { connec
       refetch(queryKeys.recentRooms);
     });
     socket.on('room:closed', (event) => handleRoomClosed(event));
-    socket.on('chat:message', (message) => {
-      const queryKey = queryKeys.messages(message.roomId);
-      const current = queryClient.getQueryData<ChatMessage[]>(queryKey);
-      if (current) queryClient.setQueryData(queryKey, mergeMessages(current, [message]));
-      // O histórico ainda está chegando e pode não ter esta mensagem.
-      else refetch(queryKey);
-    });
+    socket.on('chat:message', (message) => receiveMessage(queryClient, message));
 
     return () => {
       clearTimeout(retry);

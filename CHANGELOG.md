@@ -25,4 +25,8 @@
 
 ### Corrigido
 
+- Mensagens que chegavam enquanto o histórico do chat carregava pela primeira vez podiam não aparecer.
+
+### Corrigido
+
 - O app não baixa mais dicionários ortográficos de um servidor do Google ao abrir.

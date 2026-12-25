@@ -12,7 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { z } from 'zod';
 import { queryKeys } from '../../services/api/keys';
-import { mergeMessages } from '../../services/realtime/messages';
+import { mergeMessages } from '../../services/realtime/cache';
 import { useSession } from '../../services/session/SessionContext';
 
 export function useCurrentRoom() {
