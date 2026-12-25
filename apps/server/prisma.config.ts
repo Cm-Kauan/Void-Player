@@ -1,0 +1,12 @@
+import { existsSync } from 'node:fs';
+import { loadEnvFile } from 'node:process';
+import { defineConfig } from 'prisma/config';
+
+if (existsSync('.env')) loadEnvFile('.env');
+
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: { path: 'prisma/migrations' },
+  // `prisma generate` não precisa de banco, então a URL pode faltar nesse caso.
+  datasource: { url: process.env.DATABASE_URL ?? '' },
+});

@@ -1,0 +1,72 @@
+import { apiErrorSchema, healthSchema, readinessSchema } from '@vortex/contracts';
+import type { FastifyInstance } from 'fastify';
+import { afterEach, describe, expect, it } from 'vitest';
+import { buildApp, type AppOptions } from '../src/app.js';
+
+let app: FastifyInstance | undefined;
+
+async function start(overrides: Partial<AppOptions> = {}): Promise<FastifyInstance> {
+  app = await buildApp({
+    env: { LOG_LEVEL: 'silent', CORS_ORIGINS: ['app://vortex'] },
+    database: { ping: () => Promise.resolve() },
+    version: '1.2.3',
+    ...overrides,
+  });
+  return app;
+}
+
+afterEach(async () => {
+  await app?.close();
+  app = undefined;
+});
+
+describe('API', () => {
+  it('responde /health sem consultar o banco', async () => {
+    const server = await start({ database: { ping: () => Promise.reject(new Error('fora')) } });
+    const response = await server.inject('/health');
+    expect(response.statusCode).toBe(200);
+    expect(healthSchema.parse(response.json()).version).toBe('1.2.3');
+  });
+
+  it('devolve 503 sem vazar detalhes quando o banco falha', async () => {
+    const ping = () => Promise.reject(new Error('senha incorreta de vortex'));
+    const response = await (await start({ database: { ping } })).inject('/health/ready');
+    expect(response.statusCode).toBe(503);
+    expect(readinessSchema.parse(response.json()).checks.database).toBe('down');
+    expect(response.body).not.toContain('senha');
+  });
+
+  it('padroniza o 404', async () => {
+    const response = await (await start()).inject('/nao-existe');
+    expect(response.statusCode).toBe(404);
+    expect(apiErrorSchema.parse(response.json()).error.code).toBe('NOT_FOUND');
+  });
+
+  it('esconde a mensagem de erros internos', async () => {
+    const server = await start();
+    server.get('/falha', () => {
+      throw new Error('detalhe interno');
+    });
+    const response = await server.inject('/falha');
+    expect(response.statusCode).toBe(500);
+    expect(apiErrorSchema.parse(response.json()).error.code).toBe('INTERNAL_ERROR');
+    expect(response.body).not.toContain('detalhe interno');
+  });
+
+  it('libera CORS só para origens permitidas', async () => {
+    const server = await start();
+    const get = (origin: string) => server.inject({ url: '/health', headers: { origin } });
+    expect((await get('app://vortex')).headers['access-control-allow-origin']).toBe('app://vortex');
+    expect((await get('https://mal.example')).headers['access-control-allow-origin']).toBe(
+      undefined,
+    );
+  });
+
+  it('limita requisições no formato padrão de erro', async () => {
+    const server = await start({ rateLimitPerMinute: 1 });
+    await server.inject('/health');
+    const response = await server.inject('/health');
+    expect(response.statusCode).toBe(429);
+    expect(apiErrorSchema.parse(response.json()).error.code).toBe('RATE_LIMITED');
+  });
+});

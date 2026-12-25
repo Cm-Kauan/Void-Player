@@ -1,0 +1,16 @@
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  testDir: 'e2e',
+  globalSetup: './e2e/require-free-port.ts',
+  timeout: 60_000,
+  workers: 1,
+  forbidOnly: Boolean(process.env.CI),
+  reporter: 'list',
+  projects: [
+    // Não precisa de servidor: verifica a janela, o isolamento e o estado offline.
+    { name: 'shell', testMatch: 'shell.spec.ts' },
+    // Exige PostgreSQL. Sobe a API compilada por conta própria.
+    { name: 'integration', testMatch: 'integration.spec.ts' },
+  ],
+});

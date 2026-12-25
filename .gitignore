@@ -1,0 +1,14 @@
+node_modules/
+dist/
+out/
+release/
+coverage/
+test-results/
+playwright-report/
+apps/server/src/generated/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store

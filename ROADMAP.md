@@ -1,0 +1,57 @@
+# Roadmap
+
+Um item só é marcado quando o comportamento real foi verificado.
+
+## Fase 1: Fundação
+
+- [x] Monorepo, TypeScript, lint e testes
+- [x] Electron com isolamento e permissões negadas por padrão
+- [x] API com validação de ambiente, CORS, limite de requisições e erros padronizados
+- [x] PostgreSQL, Prisma e primeira migração
+- [x] Layout inicial: início, amigos e configurações
+- [x] Estado de conexão real, com reconexão automática
+- [x] Documentação
+- [ ] App aberto e revisado em um PC com Windows
+
+## Fase 1.5: Teste de captura no Windows
+
+- [ ] Captura de monitor, janela e jogo
+- [ ] Áudio do sistema sem eco (Windows 10 e 11)
+- [ ] Uso real do codificador da GPU em 1080p60
+- [ ] Escolha do método de áudio registrada no ADR 0003
+
+## Fase 2: Salas
+
+- [ ] Cadastro, login e sessões
+- [ ] Amigos: adicionar, aceitar, remover e ver quem está online
+- [ ] Salas privadas, código, convite, saída e encerramento
+- [ ] Participantes e administrador
+- [ ] Chat em tempo real com histórico da sessão
+- [ ] Histórico de salas recentes
+
+## Fase 3: Streaming
+
+- [ ] LiveKit e tokens por sala
+- [ ] Seletor de monitor e janela
+- [ ] Transmissão e reprodução, com tela cheia
+- [ ] Áudio do sistema, microfone e volume por participante
+- [ ] Qualidade: 720p/1080p, 30/60 FPS, bitrate e automático
+- [ ] Teste entre dois computadores
+
+## Fase 4: Otimização
+
+- [ ] Latência abaixo de 300 ms na mesma região
+- [ ] 1080p60 estável com GPU compatível
+- [ ] Memória estável por 2 horas
+- [ ] Reconexão sob perda de rede
+
+## Fase 5: Distribuição
+
+- [ ] Instalador Windows e assinatura
+- [ ] Atualização automática
+- [ ] Compose de produção, TLS, TURN e backup
+- [ ] Guia de uso
+
+## Futuro
+
+Perfis personalizados, atividade dos amigos, múltiplas transmissões, gravação, clipes, arquivos, notificações, controle remoto autorizado, salas persistentes, codecs avançados e temas.

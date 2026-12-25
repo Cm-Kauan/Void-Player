@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+dist
+out
+release
+coverage
+test-results
+playwright-report
+apps/server/src/generated
+apps/server/prisma/migrations

@@ -1,0 +1,20 @@
+# Somente desenvolvimento: a senha é pública e a porta fica restrita à máquina local.
+name: vortex-dev
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vortex
+      POSTGRES_PASSWORD: vortex_dev
+      POSTGRES_DB: vortex
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U vortex -d vortex']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres-data:

@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Onest Variable', 'Segoe UI', sans-serif;
+
+  --color-void: #0b0d14;
+  --color-panel: #11141e;
+  --color-raised: #191d2b;
+  --color-line: #252a3b;
+  --color-ink: #eceef6;
+  --color-muted: #a3a9bd;
+  --color-azure: #5b8cff;
+  --color-violet: #9a6bff;
+  --color-ok: #4fd1a1;
+  --color-warn: #f2b65a;
+  --color-bad: #ff7a85;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    overflow: hidden;
+    background: var(--color-void);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    user-select: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-azure);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+/* Área que arrasta a janela. */
+@utility drag-region {
+  -webkit-app-region: drag;
+}
+
+@utility animate-orbit {
+  transform-origin: center;
+  animation: orbit 90s linear infinite;
+}
+
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}

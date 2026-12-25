@@ -1,0 +1,35 @@
+{
+  "name": "vortex",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "prepare:code": "pnpm --filter @vortex/contracts build && pnpm --filter @vortex/server db:generate",
+    "infra:up": "docker compose -f infra/compose.dev.yml up -d --wait",
+    "infra:down": "docker compose -f infra/compose.dev.yml down",
+    "db:migrate": "pnpm --filter @vortex/server db:migrate",
+    "dev:server": "pnpm prepare:code && pnpm --filter @vortex/server dev",
+    "dev:desktop": "pnpm prepare:code && pnpm --filter @vortex/desktop dev",
+    "build": "pnpm prepare:code && pnpm --filter @vortex/server --filter @vortex/desktop build",
+    "typecheck": "pnpm prepare:code && pnpm -r typecheck",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "pnpm prepare:code && pnpm -r test",
+    "test:e2e": "pnpm build && pnpm --filter @vortex/desktop test:e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}

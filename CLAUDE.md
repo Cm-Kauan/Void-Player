@@ -1,0 +1,29 @@
+# Vortex: guia para agentes
+
+App desktop de transmissão de jogos (Electron + Fastify + LiveKit). Leia `ROADMAP.md` antes de começar: o trabalho segue **uma fase por vez**, com aprovação do usuário entre elas.
+
+## Comandos
+
+- `pnpm prepare:code`: compila os contratos e gera o cliente Prisma. Necessário antes de rodar tarefas de um pacote isolado.
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`: verificações. Os testes do servidor exigem `pnpm infra:up` e `pnpm db:migrate`.
+- `pnpm test:e2e`: abre o Electron real. Exige a porta 3333 livre.
+- `pnpm --filter @vortex/desktop test:integration`: app e API reais juntos. Exige `pnpm build`, banco migrado e a porta 3333 livre.
+- No Linux sem tela, prefixe os testes do Electron com `xvfb-run -a`.
+
+## Regras
+
+- Nunca usar dados simulados na interface. O que não existe aparece como indisponível.
+- Uma funcionalidade só está concluída com teste do comportamento real, não só com a tela pronta.
+- Captura, áudio e codificação por GPU só contam como verificados em Windows real.
+- Segredos (LiveKit, JWT, banco) ficam só no servidor. Variáveis `VITE_*` vão para dentro do app.
+- O renderer não importa `electron` nem `node:*`. Canal IPC novo: declarar em `src/shared/ipc.ts` e registrar por `register-ipc.ts`, que valida a origem.
+- Permissões são negadas por padrão em `lockdown.ts`. Liberar uma por vez, com teste.
+- Tipos trocados entre app e servidor ficam em `packages/contracts`, com schema Zod.
+- Textos da interface em português do Brasil.
+- Mudança relevante atualiza `ROADMAP.md`, `CHANGELOG.md` e, se for decisão de arquitetura, um ADR.
+
+## Versões travadas
+
+- TypeScript 6.0.x: `typescript-eslint` ainda não aceita a 7.
+- Prisma 7.10.x: `prisma` e `@prisma/client` devem ter a mesma versão.
+- Preload em CommonJS: exigência do sandbox do Electron.

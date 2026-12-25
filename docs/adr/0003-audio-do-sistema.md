@@ -1,0 +1,12 @@
+# 0003: Áudio do sistema
+
+**Estado:** pendente do teste em Windows (Fase 1.5)
+
+O loopback captura tudo o que o PC toca, inclusive a voz dos amigos no Vortex. Sem tratamento, eles ouvem a si mesmos. Fone de ouvido não resolve, porque a captura é digital.
+
+| Opção                                       | Ponto a verificar                                                                |
+| ------------------------------------------- | -------------------------------------------------------------------------------- |
+| Loopback do Electron com `restrictOwnAudio` | Relatos indicam que funciona no Windows 11 e é ignorado, sem erro, no Windows 10 |
+| Helper nativo WASAPI por processo           | A Microsoft documenta o build mínimo 20348; o Windows 10 22H2 é o 19045          |
+
+**Intenção:** usar a primeira opção e criar o helper só se o teste falhar. Onde nenhuma funcionar, o áudio do sistema fica desligado por padrão, com aviso.

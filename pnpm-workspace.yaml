@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Só estes pacotes podem executar scripts de instalação.
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - esbuild
+  - prisma
