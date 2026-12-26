@@ -13,6 +13,14 @@ async function canEncrypt(): Promise<boolean> {
   return safeStorage.isAsyncEncryptionAvailable();
 }
 
+/**
+ * Cria a chave de criptografia logo ao abrir o app. No Windows, o Chromium leva cerca de 10 s
+ * para gravá-la em disco; criada só no login, um fechamento rápido perderia a chave e a sessão.
+ */
+export async function prepareEncryption(): Promise<void> {
+  if (await canEncrypt()) await safeStorage.encryptStringAsync('vortex');
+}
+
 /** Guarda o token criptografado. Sem criptografia, a sessão dura até fechar o app. */
 export async function saveSession(refreshToken: string): Promise<void> {
   if (!(await canEncrypt())) return;
@@ -26,8 +34,11 @@ export async function loadSession(): Promise<string | null> {
     if (!(await canEncrypt())) return null;
     const { result } = await safeStorage.decryptStringAsync(await readFile(sessionFile()));
     return result;
-  } catch {
-    // Arquivo ausente, corrompido ou de outra conta do Windows: basta entrar de novo.
+  } catch (error) {
+    // Sem arquivo, ninguém entrou ainda. Corrompido ou de outra conta do Windows: basta entrar de novo.
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      console.warn('A sessão guardada não pôde ser lida:', error);
+    }
     return null;
   }
 }

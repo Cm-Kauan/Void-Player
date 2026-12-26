@@ -8,6 +8,7 @@ import { registerIpc } from './ipc/register-ipc';
 import { declareAppScheme, serveApp } from './security/app-protocol';
 import { APP_ORIGIN, originOf } from './security/app-url';
 import { lockDown } from './security/lockdown';
+import { prepareEncryption } from './security/session-store';
 import { createMainWindow } from './window';
 
 /** Em desenvolvimento o electron-vite informa o servidor do Vite. Empacotado, é ignorado. */
@@ -23,6 +24,7 @@ function start(): void {
     parseApiOrigin(import.meta.env.VITE_API_URL),
     parseLivekitUrl(import.meta.env.VITE_LIVEKIT_URL),
   );
+  prepareEncryption().catch((error: unknown) => console.error('Criptografia indisponível:', error));
   const window = createMainWindow();
   const indicator = new SharingIndicator(window);
   registerIpc(origin, new ScreenCapture(window, indicator), indicator);

@@ -67,6 +67,13 @@ test('guarda a sessão criptografada, ou não guarda se o sistema não tiver cof
   try {
     const first = await launchApp(profile);
     try {
+      // A chave precisa chegar ao disco sem depender de um login.
+      if (process.platform === 'win32') {
+        await expect(async () => {
+          const localState = await readFile(path.join(profile, 'Local State'), 'utf8');
+          expect(localState).toContain('encrypted_key');
+        }).toPass({ timeout: 20_000 });
+      }
       await first.page.evaluate((value) => window.vortex.saveSession(value), token);
     } finally {
       await first.close();

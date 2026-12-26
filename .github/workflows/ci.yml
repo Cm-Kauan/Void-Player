@@ -13,5 +13,5 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: node e2e/diag.tmp.mjs
+      - run: pnpm exec playwright test --project=shell -g criptografada --repeat-each=15
         working-directory: apps/desktop
