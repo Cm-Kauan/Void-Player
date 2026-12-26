@@ -19,5 +19,7 @@ export default defineConfig({
     { name: 'network', testMatch: 'reconnect.spec.ts' },
     // Voz e transmissão por muito tempo, medindo memória e atraso. Duração em VORTEX_SOAK_MINUTES.
     { name: 'soak', testMatch: 'soak.spec.ts' },
+    // O app empacotado e, só na CI, o instalador. Exige `pnpm package:desktop`.
+    { name: 'package', testMatch: 'packaged.spec.ts' },
   ],
 });

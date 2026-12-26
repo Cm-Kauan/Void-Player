@@ -11,6 +11,7 @@ App desktop de transmissão de jogos (Electron + Fastify + LiveKit). Leia `ROADM
 - Os testes de queda de rede (`reconnect.spec.ts`) mexem no firewall e só rodam no Linux com sudo sem senha. Em outros sistemas, pulam.
 - `pnpm --filter @vortex/desktop test:soak`: voz e transmissão por `VORTEX_SOAK_MINUTES` minutos (padrão 3), medindo memória e atraso. Mesmas exigências da integração.
 - `pnpm --filter @vortex/capture-lab test:e2e`: mede vídeo e áudio de verdade (cerca de 1 min). Exige `build` antes.
+- `pnpm package:desktop`: gera o instalador, só no Windows. `pnpm --filter @vortex/desktop test:package` testa o app empacotado; a instalação em si só é testada na CI.
 - No Linux sem tela, prefixe os testes do Electron com `xvfb-run -a`.
 
 ## Regras

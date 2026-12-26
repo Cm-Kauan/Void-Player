@@ -40,7 +40,7 @@ jobs:
   # O produto é para Windows: o app precisa abrir lá, com o sandbox ativo.
   windows:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -50,6 +50,14 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @vortex/desktop test
       - run: pnpm --filter @vortex/desktop test:e2e
+      - run: pnpm --filter @vortex/desktop package
+      - run: pnpm --filter @vortex/desktop test:package
+      # Aponta para localhost: serve para testar a instalação, e não para distribuir.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vortex-instalador-de-teste
+          path: apps/desktop/release/Vortex-Instalador-*.exe
+          if-no-files-found: error
       # Salas, voz e transmissão entre dois apps no Windows. Sem GPU e sem saída de som.
       - name: Integração no Windows
         if: ${{ !cancelled() }}

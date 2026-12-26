@@ -1,0 +1,36 @@
+appId: app.vortex.desktop
+productName: Vortex
+directories:
+  output: release
+  buildResources: build
+# Dá nome à pasta de instalação. O nome do pacote tem "@" e "/".
+extraMetadata:
+  name: vortex
+# Tudo que o app usa já está em out/, inclusive o livekit-client.
+files:
+  - out/**
+  - package.json
+  - '!node_modules/**'
+electronLanguages:
+  - pt-BR
+  - en-US
+# Impede usar o executável do Vortex como um Node genérico ou trocar o código do app.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: build/icon.png
+nsis:
+  # Um clique, só para o usuário atual e sem pedir administrador.
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+  artifactName: Vortex-Instalador-${version}.${ext}
+  installerLanguages: pt_BR
+  language: '1046'

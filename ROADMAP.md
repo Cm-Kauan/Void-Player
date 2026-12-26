@@ -52,7 +52,8 @@ Como cada medição funciona: [desempenho](docs/performance.md).
 
 ## Fase 5: Distribuição
 
-- [ ] Instalador Windows e assinatura
+- [ ] Instalador Windows ([como gerar](docs/installation.md)). Gerado, e o app empacotado abre no Windows 11. Falta a CI confirmar a instalação e a remoção
+- [ ] Assinatura do instalador: exige um certificado
 - [ ] Atualização automática
 - [ ] Compose de produção, TLS, TURN e backup
 - [ ] Guia de uso

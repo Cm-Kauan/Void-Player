@@ -1,6 +1,8 @@
 {
   "name": "@vortex/desktop",
   "productName": "Vortex",
+  "description": "Transmissão de jogos e voz entre amigos.",
+  "author": "Vortex",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,11 +11,13 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
+    "package": "electron-builder --win --publish never",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test --project=shell",
     "test:integration": "playwright test --project=integration --project=media --project=network",
-    "test:soak": "playwright test --project=soak"
+    "test:soak": "playwright test --project=soak",
+    "test:package": "playwright test --project=package"
   },
   "devDependencies": {
     "@fontsource-variable/onest": "6.0.0",
@@ -28,6 +32,7 @@
     "@vortex/contracts": "workspace:*",
     "clsx": "2.1.1",
     "electron": "45.8.2",
+    "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "jsdom": "31.3.0",
     "lucide-react": "1.96.0",
