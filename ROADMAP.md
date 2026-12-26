@@ -11,16 +11,16 @@ Um item só é marcado quando o comportamento real foi verificado.
 - [x] Layout inicial: início, amigos e configurações
 - [x] Estado de conexão real, com reconexão automática
 - [x] Documentação
-- [ ] App aberto e revisado em um PC com Windows
+- [ ] App aberto e revisado em um PC com Windows. Abre e passa nos testes em um PC com Windows 11; falta a revisão visual por uma pessoa
 
 ## Fase 1.5: Teste de captura no Windows
 
 - [x] App de teste, com executável portátil gerado pela CI
-- [ ] Relatório de pelo menos um PC com Windows
-- [ ] Captura de monitor, janela e jogo
-- [ ] Áudio do sistema sem eco (Windows 10 e 11)
-- [ ] Uso real do codificador da GPU em 1080p60
-- [ ] Escolha do método de áudio registrada no ADR 0003
+- [x] Relatório de pelo menos um PC com Windows ([resultado](docs/capture-lab.md#resultados))
+- [ ] Captura de monitor, janela e jogo. Monitor e janela funcionam; falta um jogo
+- [ ] Áudio do sistema sem eco (Windows 10 e 11). Confirmado no Windows 11; falta o 10
+- [ ] Uso real do codificador da GPU em 1080p60. A GPU codifica em 1080p, mas a captura do Electron para em cerca de 37 FPS num monitor de 75 Hz ([medições](docs/capture-lab.md#resultados))
+- [ ] Escolha do método de áudio registrada no [ADR 0003](docs/adr/0003-audio-do-sistema.md). Definida para o Windows 11; depende do teste no 10
 
 ## Fase 2: Salas
 
@@ -37,7 +37,7 @@ Um item só é marcado quando o comportamento real foi verificado.
 - [x] Seletor de monitor e janela
 - [x] Transmissão e reprodução, com tela cheia
 - [x] Microfone e volume por participante
-- [ ] Som do PC: pronto e testado no Linux. Falta confirmar som e eco em um Windows com saída de áudio
+- [x] Som do PC, sem eco no Windows 11 (testado com saída de áudio real)
 - [x] Qualidade: 720p/1080p, 30/60 FPS, bitrate e automático
 - [ ] Teste entre dois computadores, com placa de vídeo ([roteiro](docs/two-computers.md))
 

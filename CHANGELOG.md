@@ -19,6 +19,7 @@
 - Transmissão de monitor ou janela, com qualidade, limite de envio, som do PC opcional e tela cheia.
 - Aviso fixo de transmissão no app, no título da janela e no ícone da barra de tarefas.
 - Testes de desempenho: atraso de tela a tela, queda de rede de um app e uso prolongado com medição de memória ([como funcionam](docs/performance.md)).
+- Testes do som do PC e do eco entre dois apps em Windows com saída de áudio.
 
 ### Mudou
 

@@ -40,9 +40,12 @@ const recordPlayers = (page: Page) =>
     };
   });
 
-/** Maior volume ouvido em cerca de 1,5 s nas vozes recebidas, já com o ajuste da pessoa. */
-export const heardLevel = (page: Page) =>
-  page.evaluate(async () => {
+/**
+ * Maior volume ouvido em cerca de 1,5 s nos sons recebidos, já com o ajuste da pessoa.
+ * Com `ignoreVolume`, mede o que chegou mesmo que ela tenha zerado o volume.
+ */
+export const heardLevel = (page: Page, { ignoreVolume = false } = {}) =>
+  page.evaluate(async (ignoreVolume) => {
     const { players } = window as unknown as { players: Set<HTMLMediaElement> };
     const context = new AudioContext();
     let peak = 0;
@@ -57,12 +60,13 @@ export const heardLevel = (page: Page) =>
       await new Promise((resolve) => setTimeout(resolve, 30));
       for (const { player, analyser, wave } of probes) {
         analyser.getFloatTimeDomainData(wave);
-        peak = Math.max(peak, player.volume * Math.max(...wave.map(Math.abs)));
+        const volume = ignoreVolume ? 1 : player.volume;
+        peak = Math.max(peak, volume * Math.max(...wave.map(Math.abs)));
       }
     }
     await context.close();
     return peak;
-  });
+  }, ignoreVolume);
 
 /** Abre ou reaproveita uma janela de teste na tela da pessoa. */
 const showWindow = (person: Person, title: string, html: string, color = '#000000') =>

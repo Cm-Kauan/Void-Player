@@ -1,4 +1,8 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { launchApp } from './launch';
 import {
@@ -122,25 +126,67 @@ test('sair da sala corta voz e transmissão na hora', async () => {
   expect(await windowTitles(ana)).not.toContain('Transmitindo');
 });
 
+const TONE_RATE = 48_000;
+
 /** Toca um tom fora do app, como um jogo faria. */
-function playTone(): ChildProcess {
-  const rate = 48_000;
-  const samples = Int16Array.from({ length: rate * 40 }, (_, i) =>
-    Math.round(9_000 * Math.sin((i * 2 * Math.PI * 700) / rate)),
+async function playTone(): Promise<{ stop: () => Promise<void> }> {
+  const samples = Int16Array.from({ length: TONE_RATE * 40 }, (_, i) =>
+    Math.round(5_000 * Math.sin((i * 2 * Math.PI * 700) / TONE_RATE)),
   );
-  const player = spawn('paplay', ['--raw', `--rate=${rate}`, '--channels=1', '--format=s16le'], {
-    stdio: ['pipe', 'ignore', 'inherit'],
-  });
-  player.stdin?.on('error', () => undefined);
-  player.stdin?.end(Buffer.from(samples.buffer));
-  return player;
+  const data = Buffer.from(samples.buffer);
+  if (process.platform === 'win32') return playOnWindows(data);
+  const args = ['--raw', `--rate=${TONE_RATE}`, '--channels=1', '--format=s16le'];
+  const player = spawn('paplay', args, { stdio: ['pipe', 'ignore', 'inherit'] });
+  player.stdin.on('error', () => undefined);
+  player.stdin.end(data);
+  return { stop: () => endProcess(player) };
 }
 
+/** O Windows só toca arquivos prontos, então o tom vira um WAV temporário. */
+async function playOnWindows(data: Buffer): Promise<{ stop: () => Promise<void> }> {
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + data.length, 4);
+  header.write('WAVEfmt ', 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM
+  header.writeUInt16LE(1, 22); // mono
+  header.writeUInt32LE(TONE_RATE, 24);
+  header.writeUInt32LE(TONE_RATE * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(data.length, 40);
+  const folder = await mkdtemp(path.join(tmpdir(), 'vortex-tom-'));
+  const file = path.join(folder, 'tom.wav');
+  await writeFile(file, Buffer.concat([header, data]));
+  const command = '(New-Object System.Media.SoundPlayer $env:VORTEX_TONE).PlaySync()';
+  const player = spawn('powershell', ['-NoProfile', '-Command', command], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+    env: { ...process.env, VORTEX_TONE: file },
+  });
+  return {
+    stop: async () => {
+      await endProcess(player);
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
+    },
+  };
+}
+
+async function endProcess(child: ChildProcess): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exited = once(child, 'exit');
+  child.kill();
+  await exited;
+}
+
+const isWindowsCi = process.platform === 'win32' && Boolean(process.env.CI);
+
 test('o som do PC chega a quem assiste, só quando é ligado', async () => {
-  test.skip(process.platform !== 'linux', 'O Windows da CI não tem saída de som.');
+  test.skip(isWindowsCi, 'O Windows da CI não tem saída de som.');
   // O microfone de teste do Chromium também silencia o som do sistema, então Ana não o usa.
   [ana, bia] = await meet({ ana: {} });
-  const tone = playTone();
+  const tone = await playTone();
   try {
     await share(ana, 'Monitores');
     await expect(stage(bia.page)).toContainText('Sem som do PC');
@@ -156,8 +202,55 @@ test('o som do PC chega a quem assiste, só quando é ligado', async () => {
     await expect(stage(bia.page)).toContainText('Sem som do PC');
     await expect(sharingBar(ana.page)).toBeVisible();
   } finally {
-    tone.kill();
+    await tone.stop();
   }
+});
+
+test('quem assiste não ouve a própria voz de volta no som do PC', async () => {
+  test.skip(process.platform !== 'win32', 'Só o Windows separa o som do próprio app.');
+  test.skip(isWindowsCi, 'O Windows da CI não tem saída de som.');
+  [ana, bia] = await meet({ ana: {} });
+  await bia.page.getByRole('button', { name: 'Ligar microfone' }).click();
+  await expect.poll(() => heardLevel(ana.page)).toBeGreaterThan(0.01);
+  const voice = await heardLevel(ana.page);
+
+  /** Transmite com o som do PC e mede o que volta para Bia. */
+  const shareAndListen = async () => {
+    await share(ana, 'Monitores', undefined, true);
+    await expect(sharingBar(ana.page)).toContainText('e o som do PC');
+    // Os dois apps dividem a mesma caixa de som: sem isto, o som da transmissão daria voltas.
+    await bia.page.getByLabel('Volume da transmissão de Ana').fill('0');
+    await bia.page.waitForTimeout(1_500);
+    const levels: number[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      levels.push(await heardLevel(bia.page, { ignoreVolume: true }));
+    }
+    await sharingBar(ana.page).getByRole('button', { name: 'Parar' }).click();
+    await expect(stage(bia.page)).toBeHidden();
+    return Math.max(...levels);
+  };
+
+  // Controle: sem a proteção do app, a voz precisa voltar. Prova que o teste percebe o eco.
+  await ana.page.evaluate(() => {
+    const media = navigator.mediaDevices;
+    const capture = media.getDisplayMedia.bind(media);
+    media.getDisplayMedia = (options) => {
+      media.getDisplayMedia = capture;
+      const audio: object = { ...(options?.audio as object), restrictOwnAudio: false };
+      return capture({ ...options, audio });
+    };
+  });
+  const unprotected = await shareAndListen();
+  const protectedLevel = await shareAndListen();
+  const inDb = (level: number) => Math.round(20 * Math.log10(Math.max(level, 1e-6) / voice));
+  report(
+    'Eco no som do PC',
+    `Em relação à voz: ${inDb(unprotected)} dB sem a proteção e ${inDb(protectedLevel)} dB com ela.`,
+  );
+  expect(unprotected).toBeGreaterThan(voice / 2);
+  // Se falhar, veja antes se outro programa está tocando som neste PC.
+  expect(protectedLevel).toBeLessThan(voice / 4);
+  expect(await heardLevel(ana.page)).toBeGreaterThan(0.01);
 });
 
 test('a mesma conta em outro computador assume a voz, sem disputa', async () => {
