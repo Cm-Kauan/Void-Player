@@ -43,7 +43,12 @@ async function startCall(offline: 'ana' | 'bia'): Promise<[Person, Person]> {
 async function cut(): Promise<void> {
   link.cut();
   await expect
-    .poll(() => link.droppedPackets(), { message: 'O firewall não descartou nada do app.' })
+    .poll(() => link.droppedPackets().sent, { message: 'O firewall não barrou o que o app envia.' })
+    .toBeGreaterThan(0);
+  await expect
+    .poll(() => link.droppedPackets().received, {
+      message: 'O firewall não barrou o que chega ao app.',
+    })
     .toBeGreaterThan(0);
 }
 
