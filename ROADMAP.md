@@ -45,10 +45,10 @@ Um item só é marcado quando o comportamento real foi verificado.
 
 Como cada medição funciona: [desempenho](docs/performance.md).
 
-- [ ] Latência abaixo de 300 ms na mesma região. Medida de tela a tela na CI, numa só máquina; falta entre dois PCs com o servidor hospedado
+- [ ] Latência abaixo de 300 ms na mesma região. Na CI, numa só máquina e sem placa de vídeo, a mediana de tela a tela fica em 18 ms no Linux e 34 ms no Windows. Falta medir entre dois PCs com o servidor hospedado
 - [ ] 1080p60 estável com GPU compatível
 - [ ] Memória estável por 2 horas: teste pronto, aguardando a execução de 2 horas na CI
-- [ ] Reconexão sob perda de rede: teste pronto, aguardando a CI
+- [x] Reconexão sob perda de rede: transmissão, voz e chat voltam sozinhos depois de um corte real da rede de um app (testado no Linux)
 
 ## Fase 5: Distribuição
 
