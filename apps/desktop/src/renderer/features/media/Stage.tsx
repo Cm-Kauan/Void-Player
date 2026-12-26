@@ -17,12 +17,12 @@ export function Stage({ media, stream, name, onClose }: StageProps) {
   const video = useRef<HTMLVideoElement>(null);
   const [hasImage, setHasImage] = useState(false);
   const [isFullscreen, setFullscreen] = useState(false);
-  const { userId, hasAudio, volume } = stream;
+  const { userId, tracksKey, hasAudio, volume } = stream;
 
-  // O som pode chegar depois da imagem; nesse caso, reconecta os dois.
+  // O som pode chegar depois da imagem, e uma reconexão troca as faixas: nesses casos, liga de novo.
   useEffect(() => {
     if (video.current) return media.watch(userId, video.current);
-  }, [media, userId, hasAudio]);
+  }, [media, userId, tracksKey]);
 
   useEffect(() => {
     const update = () => setFullscreen(document.fullscreenElement !== null);

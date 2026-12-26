@@ -43,10 +43,12 @@ Um item só é marcado quando o comportamento real foi verificado.
 
 ## Fase 4: Otimização
 
-- [ ] Latência abaixo de 300 ms na mesma região
+Como cada medição funciona: [desempenho](docs/performance.md).
+
+- [ ] Latência abaixo de 300 ms na mesma região. Medida de tela a tela na CI, numa só máquina; falta entre dois PCs com o servidor hospedado
 - [ ] 1080p60 estável com GPU compatível
-- [ ] Memória estável por 2 horas
-- [ ] Reconexão sob perda de rede
+- [ ] Memória estável por 2 horas: teste pronto, aguardando a execução de 2 horas na CI
+- [ ] Reconexão sob perda de rede: teste pronto, aguardando a CI
 
 ## Fase 5: Distribuição
 

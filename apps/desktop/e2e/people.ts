@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
-import { launchApp, type LaunchedApp } from './launch';
+import { launchApp, type LaunchedApp, type LaunchOptions } from './launch';
 
 export const PASSWORD = 'uma-senha-bem-longa';
 
@@ -9,8 +9,8 @@ export interface Person extends LaunchedApp {
 }
 
 /** Abre um app próprio e cria uma conta pela interface. */
-export async function signUp(displayName: string, extraArgs?: string[]): Promise<Person> {
-  const app = await launchApp(undefined, extraArgs);
+export async function signUp(displayName: string, options?: LaunchOptions): Promise<Person> {
+  const app = await launchApp(options);
   const { page } = app;
   const username = `t${randomBytes(6).toString('hex')}`;
   await page.getByRole('button', { name: 'Criar conta' }).click();

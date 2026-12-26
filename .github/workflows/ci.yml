@@ -10,7 +10,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       DATABASE_URL: postgresql://vortex:vortex_dev@localhost:5432/vortex
     steps:
@@ -26,6 +26,7 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm -r test
       # Gerenciador de janelas e saída de som virtuais, para capturar janelas e som de verdade.
+      # Os testes de queda de rede usam o sudo da máquina para mexer no firewall.
       - run: |
           sudo apt-get update -q
           sudo apt-get install -y -q openbox pulseaudio pulseaudio-utils

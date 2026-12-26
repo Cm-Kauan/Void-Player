@@ -65,7 +65,7 @@ test('guarda a sessão criptografada, ou não guarda se o sistema não tiver cof
   const profile = await mkdtemp(path.join(tmpdir(), 'vortex-session-'));
   const token = 'token-de-teste-legivel';
   try {
-    const first = await launchApp(profile);
+    const first = await launchApp({ profile });
     try {
       // A chave precisa chegar ao disco sem depender de um login.
       if (process.platform === 'win32') {
@@ -79,7 +79,7 @@ test('guarda a sessão criptografada, ou não guarda se o sistema não tiver cof
       await first.close();
     }
 
-    const second = await launchApp(profile);
+    const second = await launchApp({ profile });
     try {
       const restored = await second.page.evaluate(() => window.vortex.loadSession());
       if (process.platform === 'win32') {

@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test --project=shell",
-    "test:integration": "playwright test --project=integration --project=media"
+    "test:integration": "playwright test --project=integration --project=media --project=network",
+    "test:soak": "playwright test --project=soak"
   },
   "devDependencies": {
     "@fontsource-variable/onest": "6.0.0",

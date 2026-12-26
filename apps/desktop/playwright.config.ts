@@ -14,5 +14,9 @@ export default defineConfig({
     { name: 'integration', testMatch: 'integration.spec.ts' },
     // Exige PostgreSQL e LiveKit. Transmite a tela de um app real para outro.
     { name: 'media', testMatch: 'media.spec.ts' },
+    // Como `media`, cortando a rede de um app com o firewall. Só no Linux com sudo.
+    { name: 'network', testMatch: 'reconnect.spec.ts' },
+    // Voz e transmissão por muito tempo, medindo memória e atraso. Duração em VORTEX_SOAK_MINUTES.
+    { name: 'soak', testMatch: 'soak.spec.ts' },
   ],
 });

@@ -17,20 +17,27 @@ export async function removeProfile(profile: string): Promise<void> {
   );
 }
 
-/** Abre o app compilado. Sem `keepProfile`, usa um perfil novo e o apaga ao fechar. */
-export async function launchApp(
-  keepProfile?: string,
-  extraArgs: string[] = [],
-): Promise<LaunchedApp> {
+export interface LaunchOptions {
+  /** Perfil a reaproveitar. Sem ele, o app usa um perfil novo e o apaga ao fechar. */
+  profile?: string;
+  args?: string[];
+  /** Outro executável no lugar do Electron, como o de `network.ts`. */
+  executablePath?: string;
+}
+
+/** Abre o app compilado. */
+export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedApp> {
+  const keepProfile = options.profile;
   const profile = keepProfile ?? (await mkdtemp(path.join(tmpdir(), 'vortex-e2e-')));
   const args = [
     path.resolve(import.meta.dirname, '..'),
     `--user-data-dir=${profile}`,
-    ...extraArgs,
+    ...(options.args ?? []),
   ];
   // O sandbox do Chromium no Linux não funciona como root nem em runners de CI. No Windows, fica ativo.
   if (process.platform === 'linux') args.push('--no-sandbox');
-  const app = await electron.launch({ args });
+  const { executablePath } = options;
+  const app = await electron.launch({ args, ...(executablePath && { executablePath }) });
   const page = await app.firstWindow();
   return {
     app,

@@ -8,6 +8,8 @@ App desktop de transmissão de jogos (Electron + Fastify + LiveKit). Leia `ROADM
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`: verificações. Os testes do servidor exigem `pnpm infra:up` e usam um banco próprio (`vortex_test`), criado sozinho.
 - `pnpm test:e2e`: abre o Electron real. Exige a porta 3333 livre.
 - `pnpm --filter @vortex/desktop test:integration`: dois apps, API, PostgreSQL e LiveKit reais, com voz e transmissão. Exige `pnpm build`, `pnpm infra:up`, banco migrado e a porta 3333 livre. No Linux, exige também um gerenciador de janelas e PulseAudio (veja a CI).
+- Os testes de queda de rede (`reconnect.spec.ts`) mexem no firewall e só rodam no Linux com sudo sem senha. Em outros sistemas, pulam.
+- `pnpm --filter @vortex/desktop test:soak`: voz e transmissão por `VORTEX_SOAK_MINUTES` minutos (padrão 3), medindo memória e atraso. Mesmas exigências da integração.
 - `pnpm --filter @vortex/capture-lab test:e2e`: mede vídeo e áudio de verdade (cerca de 1 min). Exige `build` antes.
 - No Linux sem tela, prefixe os testes do Electron com `xvfb-run -a`.
 

@@ -1,5 +1,6 @@
 import {
   AudioPresets,
+  ConnectionState,
   DisconnectReason,
   LocalVideoTrack,
   Room,
@@ -21,6 +22,8 @@ export interface PersonMedia {
 
 export interface StreamInfo {
   userId: string;
+  /** Muda quando o LiveKit troca as faixas, como depois de uma reconexão completa. */
+  tracksKey: string;
   hasAudio: boolean;
   /** De 0 a 1. */
   volume: number;
@@ -104,7 +107,9 @@ export class RoomMedia {
         refresh();
       })
       .on(RoomEvent.LocalTrackUnpublished, ({ source }) => {
-        if (source === ScreenShare && this.#capture) this.#onShareLost();
+        // Numa reconexão completa, o LiveKit despublica e republica as faixas: isso não encerra nada.
+        const isReconnecting = this.#room.state !== ConnectionState.Connected;
+        if (source === ScreenShare && this.#capture && !isReconnecting) this.#onShareLost();
         refresh();
       })
       .on(RoomEvent.Reconnecting, () => this.#update({ connection: 'reconnecting' }))
@@ -180,6 +185,10 @@ export class RoomMedia {
       this.#capture = stream;
       // A pessoa pode ter saído da sala enquanto a captura abria.
       if (this.#stopped) return this.#releaseCapture();
+      // A janela fechou ou o sistema interrompeu a captura.
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (this.#capture === stream) this.#onShareLost();
+      });
       await this.#publish(stream, options);
     } catch (error) {
       this.#releaseCapture();
@@ -272,7 +281,6 @@ export class RoomMedia {
     this.#refresh();
   }
 
-  /** A janela capturada fechou ou o sistema interrompeu a captura. */
   #onShareLost(): void {
     this.stopSharing();
     this.options.onNotice('A transmissão terminou: a tela ou janela deixou de estar disponível.');
@@ -312,10 +320,13 @@ export class RoomMedia {
       };
     }
     for (const person of remoteParticipants.values()) {
-      if (!person.getTrackPublication(ScreenShare)?.track) continue;
+      const video = person.getTrackPublication(ScreenShare)?.track;
+      if (!video) continue;
+      const audio = person.getTrackPublication(ScreenShareAudio)?.track;
       streams.push({
         userId: person.identity,
-        hasAudio: person.getTrackPublication(ScreenShareAudio)?.track !== undefined,
+        tracksKey: [video.sid, audio?.sid].join(' '),
+        hasAudio: audio !== undefined,
         volume: this.#streamVolumes.get(person.identity) ?? 1,
       });
     }

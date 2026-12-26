@@ -18,6 +18,7 @@
 - Voz na sala, com microfone desligado ao entrar e volume por pessoa.
 - Transmissão de monitor ou janela, com qualidade, limite de envio, som do PC opcional e tela cheia.
 - Aviso fixo de transmissão no app, no título da janela e no ícone da barra de tarefas.
+- Testes de desempenho: atraso de tela a tela, queda de rede de um app e uso prolongado com medição de memória ([como funcionam](docs/performance.md)).
 
 ### Mudou
 
@@ -27,7 +28,6 @@
 
 - Mensagens que chegavam enquanto o histórico do chat carregava pela primeira vez podiam não aparecer.
 - No Windows, fechar o app logo após o primeiro login podia exigir entrar de novo.
-
-### Corrigido
-
+- Uma reconexão completa com o LiveKit encerrava a transmissão como se a janela tivesse fechado.
+- Depois de uma reconexão, quem assistia podia ficar com a imagem parada.
 - O app não baixa mais dicionários ortográficos de um servidor do Google ao abrir.

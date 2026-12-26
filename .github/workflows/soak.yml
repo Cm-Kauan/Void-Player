@@ -1,0 +1,75 @@
+# Voz e transmissão ligadas por horas, medindo memória e atraso (Fase 4).
+name: Uso prolongado
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Duração em minutos
+        default: '120'
+  schedule:
+    - cron: '0 6 * * 0'
+  # Roda sozinho quando o próprio teste muda.
+  push:
+    paths:
+      - .github/workflows/soak.yml
+      - apps/desktop/e2e/soak.spec.ts
+permissions:
+  contents: read
+concurrency:
+  group: soak-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  VORTEX_SOAK_MINUTES: ${{ inputs.minutes || '120' }}
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    env:
+      DATABASE_URL: postgresql://vortex:vortex_dev@localhost:5432/vortex
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm infra:up
+      - run: pnpm db:migrate
+      - run: sudo apt-get update -q && sudo apt-get install -y -q openbox
+      - run: >-
+          xvfb-run -a -s "-screen 0 1920x1080x24"
+          sh -c "openbox & pnpm --filter @vortex/desktop test:soak"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uso-prolongado-linux
+          path: apps/desktop/test-results/**/soak.json
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 160
+    env:
+      DATABASE_URL: postgresql://postgres:root@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Uso prolongado no Windows
+        shell: bash
+        run: |
+          powershell -Command "Get-Service postgresql* | Set-Service -StartupType Manual -PassThru | Start-Service"
+          curl -fsSL -o livekit.zip https://github.com/livekit/livekit/releases/download/v1.14.1/livekit_1.14.1_windows_amd64.zip
+          mkdir livekit
+          /c/Windows/System32/tar.exe -xf livekit.zip -C livekit
+          sed 's/host.docker.internal/localhost/' infra/livekit.dev.yaml > livekit/config.yaml
+          ./livekit/livekit-server.exe --config livekit/config.yaml --node-ip 127.0.0.1 > livekit/log.txt 2>&1 &
+          pnpm db:migrate
+          pnpm --filter @vortex/desktop test:soak || { tail -40 livekit/log.txt; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uso-prolongado-windows
+          path: apps/desktop/test-results/**/soak.json
