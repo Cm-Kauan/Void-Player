@@ -6,7 +6,8 @@ export default defineConfig({
   timeout: 60_000,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
-  reporter: 'list',
+  // Na CI, cada falha também vira uma anotação do GitHub, legível sem abrir os registros.
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   projects: [
     // Não precisa de servidor: verifica a janela, o isolamento e o estado offline.
     { name: 'shell', testMatch: 'shell.spec.ts' },
