@@ -19,7 +19,7 @@ Limites:
 
 ## Queda de rede
 
-`apps/desktop/e2e/reconnect.spec.ts`, só no Linux com sudo (a CI tem). O app de uma pessoa roda num cgroup próprio, e o firewall descarta o que ele envia e o que chega a ele, sem afetar o outro app nem o servidor. Cortar só um sentido não serve: o LiveKit trata qualquer mensagem do servidor como sinal de conexão viva. A rede volta alguns segundos depois de o app mostrar "Reconectando voz".
+`apps/desktop/e2e/reconnect.spec.ts`, só no Linux com sudo (a CI tem). O app de uma pessoa roda num cgroup próprio, e o firewall descarta o que ele troca com a API e o LiveKit, nos dois sentidos, sem afetar o outro app nem o servidor. Cortar só um sentido não serve: o LiveKit trata qualquer mensagem do servidor como sinal de conexão viva. A rede volta alguns segundos depois de o app mostrar "Reconectando voz".
 
 O teste confere, sem ninguém clicar em nada:
 

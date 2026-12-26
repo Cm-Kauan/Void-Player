@@ -6,6 +6,9 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+/** API (`server.ts`) e LiveKit (`infra/livekit.dev.yaml`). */
+const SERVER_PORTS = { tcp: [3333, 7880, 7881], udp: [7882] };
+
 const sudo = (...args: string[]) =>
   execFileSync('sudo', ['-n', ...args], { stdio: ['ignore', 'ignore', 'inherit'] });
 
@@ -56,17 +59,20 @@ export class NetworkSwitch {
     return new NetworkSwitch(cgroup, folder, executablePath);
   }
 
-  /** Descarta o que o app envia e o que chega a ele. */
+  /** Descarta o que o app troca com a API e o LiveKit, nos dois sentidos. */
   cut(): void {
     if (this.#isCut) return;
-    const ports = this.#ports();
+    const sockets = this.#sockets();
     for (const command of ['iptables', 'ip6tables']) {
       sudo(command, '-N', this.#out);
-      sudo(command, '-A', this.#out, '-m', 'cgroup', '--path', this.cgroup, '-j', 'DROP');
       sudo(command, '-N', this.#in);
-      for (const protocol of ['tcp', 'udp']) {
-        for (const port of ports) {
-          sudo(command, '-A', this.#in, '-p', protocol, '--dport', port, '-j', 'DROP');
+      for (const protocol of ['tcp', 'udp'] as const) {
+        const remote = SERVER_PORTS[protocol].join(',');
+        const own = ['-m', 'cgroup', '--path', this.cgroup, '-p', protocol];
+        sudo(command, '-A', this.#out, ...own, '-m', 'multiport', '--dports', remote, '-j', 'DROP');
+        for (const socket of sockets.filter((item) => item.protocol === protocol)) {
+          const match = ['-p', protocol, '--dport', socket.port, '-m', 'multiport'];
+          sudo(command, '-A', this.#in, ...match, '--sports', remote, '-j', 'DROP');
         }
       }
       sudo(command, '-I', 'OUTPUT', '-j', this.#out);
@@ -118,24 +124,30 @@ export class NetworkSwitch {
   }
 
   /**
-   * Portas locais abertas pelo app agora. O firewall não sabe a que cgroup se destina um pacote
-   * que chega, então a entrada é barrada pela porta. Conexões novas não passam da saída.
+   * Portas locais em que o app fala com os servidores agora. O firewall não sabe a que cgroup se
+   * destina um pacote que chega, então a entrada é barrada pela porta. Conexões novas já não
+   * passam da saída. O resto, como a conexão do Playwright com o app, segue livre.
    */
-  #ports(): string[] {
+  #sockets(): { protocol: 'tcp' | 'udp'; port: string }[] {
     const pids = new Set(
       readFileSync(`/sys/fs/cgroup/${this.cgroup}/cgroup.procs`, 'utf8')
         .split('\n')
         .filter(Boolean),
     );
-    const sockets = execFileSync('sudo', ['-n', 'ss', '-H', '-tuanp'], { encoding: 'utf8' });
-    const ports = new Set<string>();
-    for (const row of sockets.split('\n')) {
-      const [, , , , local = '', , owners = ''] = row.trim().split(/\s+/);
+    const portOf = (address: string) => address.slice(address.lastIndexOf(':') + 1);
+    const table = execFileSync('sudo', ['-n', 'ss', '-H', '-tuanp'], { encoding: 'utf8' });
+    const found = new Map<string, { protocol: 'tcp' | 'udp'; port: string }>();
+    for (const row of table.split('\n')) {
+      const [kind, , , , local = '', peer = '', owners = ''] = row.trim().split(/\s+/);
+      if (kind !== 'tcp' && kind !== 'udp') continue;
       const owned = [...owners.matchAll(/pid=(\d+)/g)].some(([, pid]) => pids.has(pid ?? ''));
-      const port = local.slice(local.lastIndexOf(':') + 1);
-      if (owned && /^\d+$/.test(port)) ports.add(port);
+      // O WebRTC usa UDP sem destino fixo; no TCP, só contam as conexões com os servidores.
+      const toServer = kind === 'udp' || SERVER_PORTS.tcp.includes(Number(portOf(peer)));
+      const port = portOf(local);
+      if (owned && toServer && /^\d+$/.test(port))
+        found.set(`${kind} ${port}`, { protocol: kind, port });
     }
-    if (ports.size === 0) throw new Error('O app não tem nenhuma conexão aberta para cortar.');
-    return [...ports];
+    if (found.size === 0) throw new Error('O app não tem nenhuma conexão com os servidores.');
+    return [...found.values()];
   }
 }
