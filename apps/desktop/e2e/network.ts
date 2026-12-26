@@ -76,6 +76,15 @@ export class NetworkSwitch {
     await rm(this.folder, { recursive: true, force: true });
   }
 
+  /** Pacotes do app descartados pelo firewall desde o corte. */
+  droppedPackets(): number {
+    const table = execFileSync('sudo', ['-n', 'iptables', '-n', '-v', '-x', '-L', 'OUTPUT'], {
+      encoding: 'utf8',
+    });
+    const line = table.split('\n').find((row) => row.includes(this.cgroup));
+    return Number(line?.trim().split(/\s+/)[0] ?? 0);
+  }
+
   #rules(action: '-I' | '-D'): void {
     for (const command of ['iptables', 'ip6tables']) {
       sudo(command, action, 'OUTPUT', '-m', 'cgroup', '--path', this.cgroup, '-j', 'DROP');

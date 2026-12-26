@@ -112,6 +112,8 @@ export class RoomMedia {
         if (source === ScreenShare && this.#capture && !isReconnecting) this.#onShareLost();
         refresh();
       })
+      // Numa queda curta, o LiveKit tenta primeiro retomar a conexão e só avisa `SignalReconnecting`.
+      .on(RoomEvent.SignalReconnecting, () => this.#update({ connection: 'reconnecting' }))
       .on(RoomEvent.Reconnecting, () => this.#update({ connection: 'reconnecting' }))
       .on(RoomEvent.Reconnected, () => this.#update({ connection: 'connected' }))
       .on(RoomEvent.Disconnected, (reason) => this.#onDisconnected(reason));

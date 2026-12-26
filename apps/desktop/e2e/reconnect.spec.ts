@@ -39,9 +39,17 @@ async function startCall(offline: 'ana' | 'bia'): Promise<[Person, Person]> {
   return [ana, bia];
 }
 
+/** Corta a rede e confere que o firewall está mesmo descartando o que o app envia. */
+async function cut(): Promise<void> {
+  link.cut();
+  await expect
+    .poll(() => link.droppedPackets(), { message: 'O firewall não descartou nada do app.' })
+    .toBeGreaterThan(0);
+}
+
 /** Corta a rede até o app perceber, e devolve alguns segundos depois. */
 async function dropNetwork(person: Person): Promise<void> {
-  link.cut();
+  await cut();
   await expect(person.page.getByText('Reconectando voz')).toBeVisible({ timeout: 45_000 });
   await sleep(5_000);
   link.restore();
@@ -70,7 +78,7 @@ test('quem transmite perde a rede e a transmissão volta sozinha', async () => {
 
 test('quem assiste perde a rede e volta a ver, ouvir e ler o chat', async () => {
   const [ana, bia] = await startCall('bia');
-  link.cut();
+  await cut();
   await expect(bia.page.getByText('Reconectando voz')).toBeVisible({ timeout: 45_000 });
   // A mensagem enviada durante a queda precisa chegar quando a rede volta.
   await say(ana.page, 'durante a queda');

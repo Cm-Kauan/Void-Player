@@ -30,4 +30,5 @@
 - No Windows, fechar o app logo após o primeiro login podia exigir entrar de novo.
 - Uma reconexão completa com o LiveKit encerrava a transmissão como se a janela tivesse fechado.
 - Depois de uma reconexão, quem assistia podia ficar com a imagem parada.
+- Durante uma queda curta de rede, o app mostrava "Voz conectada" em vez de "Reconectando voz".
 - O app não baixa mais dicionários ortográficos de um servidor do Google ao abrir.

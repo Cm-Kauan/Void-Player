@@ -78,7 +78,8 @@ const showWindow = (person: Person, title: string, html: string, color = '#00000
           alwaysOnTop: true,
         });
       target.setBackgroundColor(page.color);
-      return target.loadURL(`data:text/html,${encodeURIComponent(page.html)}`);
+      // Sem o charset, a página seria lida como Latin-1 e o título sairia trocado.
+      return target.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page.html)}`);
     },
     { title, html, color },
   );
