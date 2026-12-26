@@ -28,7 +28,7 @@ O teste confere, sem ninguém clicar em nada:
 - o chat funciona nos dois sentidos, inclusive a mensagem enviada durante a queda;
 - ninguém fica como "Reconectando" na lista da sala.
 
-Uma queda longa, que esgote as tentativas do LiveKit (cerca de 45 s), encerra a transmissão com um aviso. A voz se reconecta sozinha.
+Uma queda longa ainda não tem teste. Pelo código, se o LiveKit esgotar as tentativas (cerca de 45 s depois de perceber a queda), a transmissão termina com um aviso e o app tenta reconectar a voz até conseguir. Mas o servidor tira da sala quem fica mais de 45 s sem o WebSocket, e os dois prazos se cruzam. O que fazer nesse caso é uma decisão de produto.
 
 ## Uso prolongado
 
