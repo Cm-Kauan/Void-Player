@@ -9,10 +9,13 @@ export interface Person extends LaunchedApp {
 }
 
 /** Abre um app próprio e cria uma conta pela interface. */
-export async function signUp(displayName: string, options?: LaunchOptions): Promise<Person> {
+export async function signUp(
+  displayName: string,
+  options?: LaunchOptions,
+  username = `t${randomBytes(6).toString('hex')}`,
+): Promise<Person> {
   const app = await launchApp(options);
   const { page } = app;
-  const username = `t${randomBytes(6).toString('hex')}`;
   await page.getByRole('button', { name: 'Criar conta' }).click();
   await page.getByLabel('Como quer ser chamado').fill(displayName);
   await page.getByLabel('Nome de usuário').fill(username);

@@ -21,5 +21,7 @@ export default defineConfig({
     { name: 'soak', testMatch: 'soak.spec.ts' },
     // O app empacotado e, só na CI, o instalador. Exige `pnpm package:desktop`.
     { name: 'package', testMatch: 'packaged.spec.ts' },
+    // Refaz as imagens do README. Mesmas exigências de `media`.
+    { name: 'screenshots', testMatch: 'screenshots.spec.ts' },
   ],
 });

@@ -17,7 +17,8 @@
     "test:e2e": "playwright test --project=shell",
     "test:integration": "playwright test --project=integration --project=media --project=network",
     "test:soak": "playwright test --project=soak",
-    "test:package": "playwright test --project=package"
+    "test:package": "playwright test --project=package",
+    "screenshots": "playwright test --project=screenshots"
   },
   "devDependencies": {
     "@fontsource-variable/onest": "6.0.0",

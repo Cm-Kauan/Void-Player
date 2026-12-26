@@ -12,6 +12,7 @@ App desktop de transmissão de jogos (Electron + Fastify + LiveKit). Leia `ROADM
 - `pnpm --filter @vortex/desktop test:soak`: voz e transmissão por `VORTEX_SOAK_MINUTES` minutos (padrão 3), medindo memória e atraso. Mesmas exigências da integração.
 - `pnpm --filter @vortex/capture-lab test:e2e`: mede vídeo e áudio de verdade (cerca de 1 min). Exige `build` antes.
 - `pnpm package:desktop`: gera o instalador, só no Windows. `pnpm --filter @vortex/desktop test:package` testa o app empacotado; a instalação em si só é testada na CI.
+- `pnpm --filter @vortex/desktop screenshots`: refaz as imagens do README com contas fictícias. Mesmas exigências da integração.
 - No Linux sem tela, prefixe os testes do Electron com `xvfb-run -a`.
 
 ## Regras
