@@ -26,6 +26,7 @@
 ### Corrigido
 
 - Mensagens que chegavam enquanto o histórico do chat carregava pela primeira vez podiam não aparecer.
+- No Windows, fechar o app logo após o primeiro login podia exigir entrar de novo.
 
 ### Corrigido
 
