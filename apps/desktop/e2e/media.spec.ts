@@ -7,6 +7,7 @@ import {
   measureLatency,
   meet,
   paint,
+  report,
   seenColor,
   share,
   sharingBar,
@@ -66,8 +67,9 @@ test('a imagem chega com menos de 300 ms de atraso, de tela a tela', async () =>
     .toBeGreaterThan(10);
   const latency = await measureLatency(bia.page, 10);
   await test.info().attach('latencia.json', { body: JSON.stringify(latency, null, 2) });
-  console.log(
-    `Atraso de tela a tela: mediana de ${latency.median} ms e 95% abaixo de ${latency.p95} ms, em ${latency.frames} quadros.`,
+  report(
+    'Atraso de tela a tela',
+    `Mediana de ${latency.median} ms e 95% abaixo de ${latency.p95} ms, em ${latency.frames} quadros.`,
   );
   expect(latency.frames).toBeGreaterThan(100);
   expect(latency.median).toBeLessThan(300);

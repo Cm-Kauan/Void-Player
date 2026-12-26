@@ -244,3 +244,9 @@ export const windowTitles = (person: Person) =>
       .map((window) => window.getTitle())
       .join('|'),
   );
+
+/** Mostra uma medição. No GitHub, ela também vira um aviso no resumo da execução. */
+export function report(title: string, text: string): void {
+  const os = { linux: 'Linux', win32: 'Windows', darwin: 'macOS' }[process.platform as string];
+  console.log(process.env.GITHUB_ACTIONS ? `::notice title=${title} (${os})::${text}` : text);
+}

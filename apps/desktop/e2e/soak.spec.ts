@@ -2,7 +2,7 @@ import type { ChildProcess } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from '@playwright/test';
-import { measureLatency, meet, share, showClock, stage, type Latency } from './meeting';
+import { measureLatency, meet, report, share, showClock, stage, type Latency } from './meeting';
 import type { Person } from './people';
 import { startServer, stopServer } from './server';
 
@@ -70,16 +70,18 @@ test('memória e atraso estáveis com voz e transmissão ligadas', async () => {
     const last = median(values.slice(-span));
     return { who, first, last, limit: first + Math.max(first * MAX_GROWTH.share, MAX_GROWTH.mb) };
   });
-  const report = { minutes: MINUTES, latency, growth, samples };
-  await writeFile(test.info().outputPath('soak.json'), JSON.stringify(report, null, 2));
-  await test.info().attach('soak.json', { body: JSON.stringify(report, null, 2) });
+  const result = { minutes: MINUTES, latency, growth, samples };
+  await writeFile(test.info().outputPath('soak.json'), JSON.stringify(result, null, 2));
+  await test.info().attach('soak.json', { body: JSON.stringify(result, null, 2) });
   for (const { who, first, last } of growth) {
-    console.log(
-      `${who}: ${Math.round(first)} MB depois de aquecer e ${Math.round(last)} MB no fim.`,
+    report(
+      `Memória de ${who}`,
+      `${Math.round(first)} MB depois de aquecer e ${Math.round(last)} MB no fim, em ${MINUTES} min.`,
     );
   }
-  console.log(
-    `Atraso: mediana de ${latency.start.median} ms no começo e ${latency.end.median} ms no fim.`,
+  report(
+    'Atraso no uso prolongado',
+    `Mediana de ${latency.start.median} ms no começo e ${latency.end.median} ms no fim.`,
   );
 
   for (const { last, limit } of growth) expect(last).toBeLessThan(limit);
