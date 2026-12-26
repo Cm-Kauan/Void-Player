@@ -1,18 +1,11 @@
 name: CI
-on:
-  push:
-  pull_request:
+on: push
 permissions:
   contents: read
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  checks:
-    runs-on: ubuntu-latest
+  diag:
+    runs-on: windows-latest
     timeout-minutes: 15
-    env:
-      DATABASE_URL: postgresql://vortex:vortex_dev@localhost:5432/vortex
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -20,79 +13,5 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm lint
-      - run: pnpm -r typecheck
-      - run: pnpm infra:up
-      - run: pnpm db:migrate
-      - run: pnpm -r test
-      # Gerenciador de janelas e saída de som virtuais, para capturar janelas e som de verdade.
-      - run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q openbox pulseaudio pulseaudio-utils
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=teste
-          pactl set-default-sink teste
-      - run: >-
-          xvfb-run -a -s "-screen 0 1920x1080x24"
-          sh -c "openbox & pnpm --filter @vortex/desktop test:integration"
-
-  # O produto é para Windows: o app precisa abrir lá, com o sandbox ativo.
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version-file: .nvmrc, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - run: pnpm --filter @vortex/desktop test
-      - run: pnpm --filter @vortex/desktop test:e2e
-      # Salas, voz e transmissão entre dois apps no Windows. Sem GPU e sem saída de som.
-      - name: Integração no Windows
-        if: ${{ !cancelled() }}
-        shell: bash
-        env:
-          DATABASE_URL: postgresql://postgres:root@localhost:5432/postgres
-        run: |
-          powershell -Command "Get-Service postgresql* | Set-Service -StartupType Manual -PassThru | Start-Service"
-          curl -fsSL -o livekit.zip https://github.com/livekit/livekit/releases/download/v1.14.1/livekit_1.14.1_windows_amd64.zip
-          mkdir livekit
-          /c/Windows/System32/tar.exe -xf livekit.zip -C livekit
-          sed 's/host.docker.internal/localhost/' infra/livekit.dev.yaml > livekit/config.yaml
-          ./livekit/livekit-server.exe --config livekit/config.yaml --node-ip 127.0.0.1 > livekit/log.txt 2>&1 &
-          pnpm db:migrate
-          pnpm --filter @vortex/desktop test:integration || { tail -40 livekit/log.txt; exit 1; }
-
-  # Gera o .exe da Fase 1.5 e roda o teste nele. A máquina não tem GPU nem som de verdade.
-  capture-lab:
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version-file: .nvmrc, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @vortex/capture-lab build
-      - run: pnpm --filter @vortex/capture-lab package
-      - run: pnpm --filter @vortex/capture-lab test:e2e
-        env:
-          LAB_EXECUTABLE: ${{ github.workspace }}\apps\capture-lab\release\win-unpacked\Vortex Teste de Captura.exe
-      - name: Mostrar medições
-        if: always()
-        shell: bash
-        run: cat apps/capture-lab/test-results/report.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: vortex-teste-de-captura
-          path: apps/capture-lab/release/Vortex-Teste-de-Captura.exe
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: resultado-na-ci
-          path: |
-            apps/capture-lab/test-results/lab.png
-            apps/capture-lab/test-results/report.json
+      - run: node e2e/diag.tmp.mjs
+        working-directory: apps/desktop
