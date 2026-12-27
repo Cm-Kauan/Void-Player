@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/out
+**/release
+**/test-results
+**/generated
+**/.env
+**/.env.*
+.git
+docs
+infra
+apps/desktop
+apps/capture-lab

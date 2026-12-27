@@ -74,6 +74,17 @@ jobs:
           pnpm db:migrate
           pnpm --filter @vortex/desktop test:integration || { tail -40 livekit/log.txt; exit 1; }
 
+  # Sobe a produção inteira com Docker: HTTPS, API, LiveKit, banco, backup e restauração.
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh infra/production/check.sh
+      - if: failure()
+        working-directory: infra/production
+        run: docker compose ps --all && docker compose logs --tail 60
+
   # Gera o .exe da Fase 1.5 e roda o teste nele. A máquina não tem GPU nem som de verdade.
   capture-lab:
     runs-on: windows-latest

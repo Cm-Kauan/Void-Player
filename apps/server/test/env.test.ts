@@ -15,6 +15,7 @@ describe('loadEnv', () => {
     const env = loadEnv(valid);
     expect(env.PORT).toBe(3333);
     expect(env.HOST).toBe('127.0.0.1');
+    expect(env.TRUSTED_PROXIES).toBe('');
     expect(env.CORS_ORIGINS).toEqual(['app://vortex', 'http://localhost:5173']);
   });
 

@@ -12,4 +12,5 @@ apps/server/src/generated/
 .env
 .env.*
 !.env.example
+infra/production/backups/
 .DS_Store

@@ -1,6 +1,6 @@
 # Instalação
 
-Ainda não há versão para baixar: falta o servidor hospedado (Fase 5). Por enquanto, o Vortex roda a partir do código, e o instalador pode ser gerado para testes.
+Ainda não há versão para baixar: falta o servidor hospedado ([guia de produção](production.md)). Por enquanto, o Vortex roda a partir do código, e o instalador pode ser gerado para testes.
 
 ## Gerar o instalador
 

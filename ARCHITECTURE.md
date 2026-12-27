@@ -84,7 +84,11 @@ Os destinatários saem do banco a cada envio, e não de canais por sala. Assim, 
 
 ## Limites de uso
 
-São contados por conta nas rotas autenticadas e por IP nas demais. O login aceita 10 tentativas por minuto. Atrás de um proxy reverso, será preciso configurar `trustProxy` (Fase 5).
+São contados por conta nas rotas autenticadas e por IP nas demais. O login aceita 10 tentativas por minuto. Atrás de um proxy reverso, `TRUSTED_PROXIES` diz de quais endereços a API aceita o IP real.
+
+## Produção
+
+Um servidor com Docker Compose (`infra/production/`): Caddy com HTTPS, API, PostgreSQL, LiveKit com TURN e backup diário. Veja o [guia](docs/production.md) e o [ADR 0006](docs/adr/0006-producao.md).
 
 ## Voz e transmissão
 

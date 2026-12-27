@@ -15,6 +15,7 @@ Arquivos `.env` não entram no Git. Use os `.env.example` como base.
 | `NODE_ENV`           | `development` | `development`, `test` ou `production`                                                                         |
 | `HOST`               | `127.0.0.1`   | Endereço de escuta                                                                                            |
 | `PORT`               | `3333`        | Porta HTTP                                                                                                    |
+| `TRUSTED_PROXIES`    | vazio         | IPs ou faixas dos proxies reversos, separados por vírgula. Só deles a API aceita o IP real de quem chama      |
 | `LOG_LEVEL`          | `info`        | `fatal` a `trace`, ou `silent`                                                                                |
 
 O servidor não inicia se algum valor for inválido. A mensagem cita a variável, nunca o valor.

@@ -81,4 +81,24 @@ describe('API', () => {
     expect(response.statusCode).toBe(429);
     expect(apiErrorSchema.parse(response.json()).error.code).toBe('RATE_LIMITED');
   });
+
+  it('atrás de um proxy, limita cada pessoa pelo próprio IP', async () => {
+    const server = await start({ rateLimitPerMinute: 1, trustedProxies: 'loopback' });
+    const from = async (forwarded: string) =>
+      (await server.inject({ url: '/health', headers: { 'x-forwarded-for': forwarded } }))
+        .statusCode;
+    expect(await from('203.0.113.1')).toBe(200);
+    expect(await from('203.0.113.2')).toBe(200);
+    // O proxy acrescenta o IP real no fim. O começo pode ser inventado e não conta.
+    expect(await from('198.51.100.7, 203.0.113.1')).toBe(429);
+  });
+
+  it('sem proxy, ignora o IP que a pessoa diz ter', async () => {
+    const server = await start({ rateLimitPerMinute: 1 });
+    const from = async (forwarded: string) =>
+      (await server.inject({ url: '/health', headers: { 'x-forwarded-for': forwarded } }))
+        .statusCode;
+    expect(await from('203.0.113.1')).toBe(200);
+    expect(await from('203.0.113.2')).toBe(429);
+  });
 });

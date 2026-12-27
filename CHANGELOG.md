@@ -19,6 +19,7 @@
 - Transmissão de monitor ou janela, com qualidade, limite de envio, som do PC opcional e tela cheia.
 - Aviso fixo de transmissão no app, no título da janela e no ícone da barra de tarefas.
 - Testes de desempenho: atraso de tela a tela, queda de rede de um app e uso prolongado com medição de memória ([como funcionam](docs/performance.md)).
+- Configuração de produção em um servidor, com HTTPS, TURN e backup diário ([guia](docs/production.md)).
 - Instalador para Windows, ainda sem assinatura, com ícone próprio ([como gerar](docs/installation.md)).
 - Testes do som do PC e do eco entre dois apps em Windows com saída de áudio.
 
@@ -28,6 +29,7 @@
 
 ### Corrigido
 
+- Atrás de um proxy reverso, todas as pessoas dividiam o mesmo limite de tentativas de login.
 - Mensagens que chegavam enquanto o histórico do chat carregava pela primeira vez podiam não aparecer.
 - No Windows, fechar o app logo após o primeiro login podia exigir entrar de novo.
 - Uma reconexão completa com o LiveKit encerrava a transmissão como se a janela tivesse fechado.

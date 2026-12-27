@@ -34,6 +34,11 @@ const envSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     HOST: z.string().min(1).default('127.0.0.1'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3333),
+    /** IPs ou faixas dos proxies reversos, separados por vírgula. Vazio ignora o IP que eles informam. */
+    TRUSTED_PROXIES: z
+      .string()
+      .regex(/^[\da-z.:/, ]*$/i, 'use IPs, faixas ou "uniquelocal", separados por vírgula')
+      .default(''),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),

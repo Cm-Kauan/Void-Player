@@ -65,7 +65,7 @@ Encontrou um problema? [Conte aqui](https://github.com/Cm-Kauan/Void-Player/issu
 
 O Vortex usa Electron, React, Fastify, PostgreSQL e LiveKit.
 
-- [Rodar o projeto](docs/local-development.md) e [gerar o instalador](docs/installation.md)
+- [Rodar o projeto](docs/local-development.md), [gerar o instalador](docs/installation.md) e [colocar o servidor no ar](docs/production.md)
 - [Arquitetura](ARCHITECTURE.md) e [decisões técnicas](docs/adr/)
 - [Variáveis de ambiente](docs/environment.md)
 - [Roadmap](ROADMAP.md) e [histórico de mudanças](CHANGELOG.md)

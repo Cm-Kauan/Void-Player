@@ -10,7 +10,12 @@ const { version } = JSON.parse(
 async function main(): Promise<void> {
   const env = loadEnv(process.env);
   const database = createDatabase(env.DATABASE_URL);
-  const app = await buildApp({ env, database, version });
+  const app = await buildApp({
+    env,
+    database,
+    version,
+    trustedProxies: env.TRUSTED_PROXIES,
+  });
   app.addHook('onClose', () => database.close());
 
   let closing = false;

@@ -55,7 +55,7 @@ Como cada medição funciona: [desempenho](docs/performance.md).
 - [x] Instalador Windows ([como gerar](docs/installation.md)): instala, abre e desinstala no Windows da CI
 - [ ] Assinatura do instalador: exige um certificado
 - [ ] Atualização automática
-- [ ] Compose de produção, TLS, TURN e backup
+- [ ] Compose de produção, TLS, TURN e backup ([guia](docs/production.md)). Pronto. Falta a CI confirmar e ligar em um servidor real
 - [ ] Guia de uso
 
 ## Futuro

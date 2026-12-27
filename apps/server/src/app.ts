@@ -25,6 +25,8 @@ export interface AppOptions {
   env: Pick<Env, 'LOG_LEVEL' | 'CORS_ORIGINS' | 'JWT_SECRET'> & MediaConfig;
   database: Pick<Database, 'ping' | 'client'>;
   version: string;
+  /** Endereços dos proxies reversos, para saber o IP real de quem chama. */
+  trustedProxies?: string;
   rateLimitPerMinute?: number;
   authAttemptsPerMinute?: number;
   /** Quanto tempo alguém sem conexão continua na sala. */
@@ -35,6 +37,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const { env, database, version } = options;
   const app = Fastify({
     bodyLimit: 64 * 1024,
+    trustProxy: options.trustedProxies || false,
     genReqId: () => randomUUID(),
     logger: {
       level: env.LOG_LEVEL,

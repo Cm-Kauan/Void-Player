@@ -1,0 +1,17 @@
+{
+	admin off
+	# Sem HTTP/3: a porta 443/UDP fica para o TURN do LiveKit.
+	servers {
+		protocols h1 h2
+	}
+}
+
+api.{$DOMAIN} {
+	# O LiveKit avisa a API por dentro do servidor.
+	respond /livekit/webhook 404
+	reverse_proxy 127.0.0.1:3333
+}
+
+livekit.{$DOMAIN} {
+	reverse_proxy 127.0.0.1:7880
+}
